@@ -204,6 +204,7 @@ func (a *App) loaded(d *document, data []byte, modified time.Time, password stri
 	d.data, d.work, d.password = data, nil, password
 	d.fileTime, d.fileSize = modified, int64(len(data))
 	d.changes, d.redo, d.saved = nil, nil, 0
+	d.moving, d.inserting, d.goAfter = false, false, nil
 	d.setDoc(doc)
 	a.reflow(d)
 	d.v = view.New(sizes(doc))
@@ -369,6 +370,7 @@ func (a *App) reload(d *document, ask bool) {
 			d.data, d.work = data, nil
 			d.fileTime, d.fileSize = modified, int64(len(data))
 			d.changes, d.redo, d.saved, d.pending = nil, nil, 0, nil
+			d.moving, d.inserting, d.goAfter = false, false, nil
 			a.swapDoc(d, doc)
 			if d == a.doc() {
 				a.say("The file changed and was read again")
@@ -409,6 +411,12 @@ func (a *App) swapDoc(d *document, doc engine.Document) {
 			d.goTo(h)
 		}
 	}
+	strip := a.side.scroll // of the pages in the side bar
+	stay := true
+	if d.goAfter != nil && !d.rebuild {
+		d.goTo(*d.goAfter)
+		d.goAfter, stay = nil, false
+	}
 	d.sel = selection{}
 	needle := d.find.needle
 	d.find.cancel()
@@ -420,6 +428,10 @@ func (a *App) swapDoc(d *document, doc engine.Document) {
 	}
 	if d == a.doc() {
 		a.side.load(d)
+		a.side.scrollThumbs(strip)
+		if stay {
+			a.side.page = d.v.Current()
+		}
 		a.canvas.resized()
 		if needle != "" {
 			a.findText(needle, 0)

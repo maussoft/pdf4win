@@ -26,8 +26,9 @@ func init() {
 
 // writer is a document that is being changed.
 type writer struct {
-	doc  *asposepdf.Document
-	form *asposepdf.Form // read when the first field is set
+	password string
+	doc      *asposepdf.Document
+	form     *asposepdf.Form // read when the first field is set
 }
 
 // apply is the engine.Writer of this package.
@@ -53,10 +54,13 @@ func applyTo(data []byte, password string, changes []engine.Change, incremental 
 	if err != nil {
 		return nil, err
 	}
-	w := &writer{doc: doc}
+	w := &writer{doc: doc, password: password}
 	for i, c := range changes {
 		if err := w.change(c); err != nil {
 			return nil, fmt.Errorf("change %d: %w", i+1, err)
+		}
+		if c.Op == engine.DeletePages {
+			incremental = false // see deletePages
 		}
 	}
 	return save(doc, incremental)
@@ -119,6 +123,12 @@ func (w *writer) change(c engine.Change) error {
 		return w.editAnnot(c)
 	case engine.SetField:
 		return w.setField(c)
+	case engine.DeletePages:
+		return w.deletePages(c.Pages)
+	case engine.InsertBlank:
+		return w.insertBlank(c.Page, c.Size)
+	case engine.InsertPages:
+		return w.insertPages(c.Page, c.File, c.Password)
 	}
 	return fmt.Errorf("a change of kind %d is not known", c.Op)
 }

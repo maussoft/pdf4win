@@ -135,7 +135,23 @@ func (a *App) change(d *document, c engine.Change) {
 		a.say("Only PDF files can be changed")
 		return
 	}
+	// A field has a name; anything else is on a page, and the number that
+	// the page has in the window is about to be that of another.
+	if d.busyPages() && c.Op != engine.SetField {
+		a.say("Wait until the pages are in place")
+		return
+	}
+	a.addChange(d, c)
+}
+
+func (a *App) addChange(d *document, c engine.Change) {
+	if d.saved > len(d.changes) {
+		d.saved = -1 // the changes that were saved and undone are gone for good
+	}
 	d.changes = append(d.changes, c)
+	if c.MovesPages() {
+		d.pagesMove(c, false)
+	}
 	d.redo = nil
 	d.pending = append(d.pending, c)
 	d.picked = -1
@@ -170,7 +186,9 @@ func (a *App) build(d *document) {
 				}
 				return
 			}
+			defer func() { d.moving = d.moving && d.building }()
 			if err != nil {
+				d.goAfter = nil
 				// The newest change of this build is the one that could not
 				// be made: the ones before it were made before.
 				if n := len(changes); n > 0 && n <= len(d.changes) {
@@ -213,7 +231,14 @@ func (a *App) undo() {
 	if d == nil || len(d.changes) == 0 {
 		return
 	}
+	if d.busyPages() {
+		a.say("Wait until the pages are in place")
+		return
+	}
 	n := len(d.changes) - 1
+	if d.changes[n].MovesPages() {
+		d.pagesMove(d.changes[n], true)
+	}
 	d.redo = append(d.redo, d.changes[n])
 	d.changes = d.changes[:n]
 	d.pending, d.picked = nil, -1
@@ -225,8 +250,15 @@ func (a *App) redo() {
 	if d == nil || len(d.redo) == 0 {
 		return
 	}
+	if d.busyPages() {
+		a.say("Wait until the pages are in place")
+		return
+	}
 	n := len(d.redo) - 1
 	c := d.redo[n]
+	if c.MovesPages() {
+		d.pagesMove(c, false)
+	}
 	d.redo = d.redo[:n]
 	d.changes = append(d.changes, c)
 	d.pending = append(d.pending, c)

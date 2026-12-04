@@ -92,7 +92,7 @@ func (a *App) menuBar(index int, at win.POINT) {
 	case 1: // Edit
 		a.menuItems(m, cmdUndo, cmdRedo, nil, cmdCopy, cmdSelectAll, cmdDelete, nil, cmdFind, cmdFindNext, cmdFindPrev, cmdMatchCase, cmdWholeWord)
 	case 2: // View
-		side := a.submenu(cmdBookmarks, cmdThumbnails, cmdComments, cmdLayers)
+		side := a.submenu(cmdPages, cmdBookmarks, cmdComments, cmdLayers)
 		theme := a.submenu(cmdThemeSystem, cmdThemeLight, cmdThemeDark)
 		a.menuItems(m, cmdSingle, cmdFacing, cmdBook, nil, cmdContinuous, cmdRightToLeft, nil, cmdRotateLeft, cmdRotateRight, nil,
 			cmdPresentation, cmdFullscreen, nil, cmdToolbar, cmdSidebar, side, "Show in the side bar", cmdStatusBar, nil,

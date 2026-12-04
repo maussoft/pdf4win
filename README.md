@@ -23,8 +23,11 @@ colours of Windows.
   right to left, rotate, fit page, fit width, any zoom from 10% to 6400%,
   zoom with Ctrl and the wheel around the pointer, zoom to an area.
 - Fullscreen (F11) and presentation (F5).
-- A side bar with the bookmarks, the thumbnails, the comments and the layers
-  of the document. Layers can be shown and hidden.
+- A side bar with the pages as thumbnails, the bookmarks, the comments and
+  the layers of the document. Layers can be shown and hidden.
+- Adding and removing pages: right click a page in the side bar to put in the
+  pages of another PDF file or a blank page, or to delete it. A PDF file
+  dropped between the pages is put in there. Undo takes it back.
 - Links inside the document and to the web, back and forward, go to a page
   by its number or by its label ("iv", "A-1"), favourite pages.
 - Select text with the mouse, copy it, select all. Double click selects a
@@ -38,7 +41,8 @@ colours of Windows.
 - Form filling: text fields, check boxes, radio buttons, lists and drop-down
   lists. Tab goes to the next field.
 - Save and Save as. A save adds the changes to the end of the file and
-  leaves what was there as it was.
+  leaves what was there as it was. Only when pages were deleted, the file is
+  written again as a whole, without the content of those pages.
 - Printing with a page range, fit, shrink or actual size, 2, 4, 6, 9 or 16
   pages on a sheet and booklets.
 - A command palette (Ctrl+K): type to find a command, `@` for a tab, `#` for

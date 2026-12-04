@@ -28,7 +28,7 @@ type Settings struct {
 	StatusBar    bool   `json:"statusBar"`
 	Sidebar      bool   `json:"sidebar"`
 	SidebarWidth int    `json:"sidebarWidth"` // at 96 DPI
-	SidebarPanel string `json:"sidebarPanel"` // "bookmarks", "thumbnails", "comments" or "layers"
+	SidebarPanel string `json:"-"`            // "pages", "bookmarks", "comments" or "layers"; every start is with the pages
 
 	// How a file that was not read before is shown.
 	Layout      string  `json:"layout"` // "single", "facing" or "book"
@@ -105,7 +105,7 @@ type Place struct {
 // Default returns the settings of a first run.
 func Default() *Settings {
 	return &Settings{
-		Toolbar: true, StatusBar: true, Sidebar: true, SidebarWidth: 240, SidebarPanel: "bookmarks",
+		Toolbar: true, StatusBar: true, Sidebar: true, SidebarWidth: 240, SidebarPanel: "pages",
 		Layout: "single", Continuous: true, Fit: "width", Zoom: 1,
 		Theme: "system", BookFontSize: 12,
 		PrintScale: "fit", PrintPerSheet: 1,
@@ -153,7 +153,6 @@ func (s *Settings) check() {
 	oneOf(&s.Layout, d.Layout, "single", "facing", "book")
 	oneOf(&s.Fit, d.Fit, "width", "page", "none")
 	oneOf(&s.Theme, d.Theme, "system", "light", "dark")
-	oneOf(&s.SidebarPanel, d.SidebarPanel, "bookmarks", "thumbnails", "comments", "layers")
 	oneOf(&s.PrintScale, d.PrintScale, "fit", "shrink", "none")
 	if s.Zoom < 0.1 || s.Zoom > 64 {
 		s.Zoom = d.Zoom

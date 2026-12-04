@@ -176,6 +176,7 @@ func (a *App) events() {
 	on.WmCreate(func(_ ui.WmCreate) int {
 		a.restoreWindow()
 		procDragAcceptFiles.Call(uintptr(a.wnd.Hwnd()), 1)
+		a.side.acceptDrops()
 		a.applyTheme()
 		a.tb.OnCommand = func(id uint16) { a.run(id); a.focusPages() }
 		a.tb.OnDrop = a.dropdown

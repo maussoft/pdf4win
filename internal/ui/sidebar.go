@@ -3,12 +3,13 @@
 package ui
 
 // The side bar: a row of buttons that choose what it shows, and below it
-// the bookmarks, the comments or the layers of the document as a tree, or
-// the thumbnails of its pages. The gap between the side bar and the pages
+// the pages of the document as small pictures, or its bookmarks, comments or
+// layers as a tree. The gap between the side bar and the pages
 // can be dragged, as in scp4win; the width is kept in 96-DPI units.
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"unsafe"
 
@@ -20,8 +21,8 @@ import (
 )
 
 var panels = []struct{ name, title, icon string }{
+	{"pages", "Pages", "grid"},
 	{"bookmarks", "Bookmarks", "bookmark"},
-	{"thumbnails", "Thumbnails", "grid"},
 	{"comments", "Comments", "comment"},
 	{"layers", "Layers", "layer"},
 }
@@ -43,6 +44,11 @@ type sidebar struct {
 	scroll     int
 	thumbWants []tiles.Want
 	mem        uintptr
+	box        int // the room for a thumbnail when all were drawn the last time
+
+	dropAt   int // a file that is dragged over the pages comes before this one; -1 for none
+	dropping bool
+	target   *win.IDropTarget
 }
 
 // node is what an item of the tree leads to.
@@ -55,7 +61,7 @@ type node struct {
 }
 
 func newSidebar(a *App) *sidebar {
-	s := &sidebar{a: a, hot: -1, page: -1}
+	s := &sidebar{a: a, hot: -1, page: -1, dropAt: -1}
 	s.head = ui.NewControl(a.wnd, ui.OptsControl().
 		ClassName("Pdf4WinSideHead").
 		ClassCursor(win.HCURSOR(loadCursor(idcArrow))).
@@ -92,7 +98,7 @@ func (s *sidebar) place(x, y, w, h int32) {
 	hh := s.headHeight()
 	s.head.Hwnd().SetWindowPos(0, win.POINT{X: x, Y: y}, win.SIZE{Cx: w, Cy: hh}, flags|co.SWP_SHOWWINDOW)
 	body := win.SIZE{Cx: w, Cy: max(0, h-hh)}
-	if s.a.cfg.SidebarPanel == "thumbnails" {
+	if s.a.cfg.SidebarPanel == "pages" {
 		s.tree.Hwnd().ShowWindow(co.SW_HIDE)
 		s.thumbs.Hwnd().SetWindowPos(0, win.POINT{X: x, Y: y + hh}, body, flags|co.SWP_SHOWWINDOW)
 	} else {
@@ -183,6 +189,7 @@ func (s *sidebar) events() {
 		s.scrollThumbs(s.scroll - int(int16(p.WParam>>16))*int(px(120))/120)
 		return 0
 	})
+	s.pageEvents()
 	ton.WmLButtonDown(func(p ui.WmMouse) {
 		if d := s.a.doc(); d != nil && d.doc != nil {
 			_, cell := s.thumbSize()
@@ -310,7 +317,7 @@ func (s *sidebar) fill() {
 	if !s.shown || d == nil || d.doc == nil {
 		return
 	}
-	if panel == "thumbnails" {
+	if panel == "pages" {
 		s.scrollThumbs(s.scroll)
 		return
 	}
@@ -462,7 +469,7 @@ func (s *sidebar) sync() {
 	if s.loaded != d || s.gen != d.gen || s.panel != s.a.cfg.SidebarPanel {
 		s.fill()
 	}
-	if s.a.cfg.SidebarPanel != "thumbnails" {
+	if s.a.cfg.SidebarPanel != "pages" {
 		return
 	}
 	if page := d.v.Current(); page != s.page {
@@ -484,6 +491,20 @@ func (s *sidebar) thumbSize() (box, cell int) {
 	rc, _ := s.thumbs.Hwnd().GetClientRect()
 	box = max(int(px(40)), min(int(rc.Right)-int(px(40)), int(px(180))))
 	return box, box*4/3 + int(px(34))
+}
+
+// thumbWant asks for a thumbnail in the pixels that it is shown in, so that
+// it is not stretched, which makes small text a blur.
+func thumbWant(d *document, page, box int) tiles.Want {
+	w := wholeWant(d, page)
+	size := d.doc.PageSize(page)
+	if d.v.Turn()&1 == 1 {
+		size.W, size.H = size.H, size.W
+	}
+	w.Key.Scale = min(float64(box)/max(size.W, 1), float64(box*4/3)/max(size.H, 1))
+	w.W = max(1, int(math.Round(size.W*w.Key.Scale)))
+	w.H = max(1, int(math.Round(size.H*w.Key.Scale)))
+	return w
 }
 
 func (s *sidebar) scrollThumbs(pos int) {
@@ -530,12 +551,12 @@ func (s *sidebar) paintThumbs() {
 		if s.a.cfg.InvertColors {
 			rop = notSrcCopy
 		}
+		complete := true
 		for page := first; page <= last; page++ {
 			top := int32(page*cell - s.scroll)
-			want := wholeWant(d, page)
 			// The picture as large as fits in the room, in the middle of it.
-			scale := min(float64(box)/float64(want.W), float64(boxH)/float64(want.H))
-			w, ht := int32(float64(want.W)*scale), int32(float64(want.H)*scale)
+			want := thumbWant(d, page, box)
+			w, ht := int32(want.W), int32(want.H)
 			x := (rc.Right - w) / 2
 			y := top + px(8) + (int32(boxH)-ht)/2
 			pr := win.RECT{Left: x, Top: y, Right: x + w, Bottom: y + ht}
@@ -547,7 +568,16 @@ func (s *sidebar) paintThumbs() {
 				fillRect(hdc, &frame, colors.shadow)
 			}
 			fillRect(hdc, &pr, colors.page)
-			if b, _ := s.a.cache.Get(want.Key).(*dib); b != nil {
+			b, _ := s.a.cache.Get(want.Key).(*dib)
+			if b == nil {
+				// Until it is drawn: the one of before the side bar got
+				// another width, or the rough picture of the page.
+				complete = false
+				if b, _ = s.a.cache.Get(thumbWant(d, page, s.box).Key).(*dib); b == nil {
+					b, _ = s.a.cache.Get(wholeWant(d, page).Key).(*dib)
+				}
+			}
+			if b != nil {
 				oldBmp, _, _ := procSelectObject.Call(s.mem, b.h)
 				procSetStretchBltMode.Call(hdc, 4) // HALFTONE
 				procSetBrushOrgEx.Call(hdc, 0, 0, 0)
@@ -564,7 +594,16 @@ func (s *sidebar) paintThumbs() {
 		}
 		// The rows just out of sight too, so that scrolling finds them.
 		for page := last + 1; page <= min(d.doc.NumPages()-1, last+4); page++ {
-			s.thumbWants = append(s.thumbWants, wholeWant(d, page))
+			s.thumbWants = append(s.thumbWants, thumbWant(d, page, box))
+		}
+		if complete {
+			s.box = box
+		}
+		if s.dropAt >= 0 {
+			y := max(int32(s.dropAt*cell-s.scroll), 0)
+			y = min(y, rc.Bottom-px(3))
+			bar := win.RECT{Left: px(12), Top: y, Right: rc.Right - px(12), Bottom: y + px(3)}
+			fillRect(hdc, &bar, colors.accent)
 		}
 		procSelectObject.Call(hdc, old)
 	}
@@ -574,7 +613,7 @@ func (s *sidebar) paintThumbs() {
 
 // wants are the tiles that the thumbnails need.
 func (s *sidebar) wants() []tiles.Want {
-	if !s.shown || s.a.cfg.SidebarPanel != "thumbnails" {
+	if !s.shown || s.a.cfg.SidebarPanel != "pages" {
 		return nil
 	}
 	return s.thumbWants
@@ -582,7 +621,7 @@ func (s *sidebar) wants() []tiles.Want {
 
 // tilesReady is called when tiles were drawn.
 func (s *sidebar) tilesReady() {
-	if s.shown && s.a.cfg.SidebarPanel == "thumbnails" {
+	if s.shown && s.a.cfg.SidebarPanel == "pages" {
 		invalidate(s.thumbs.Hwnd())
 	}
 }

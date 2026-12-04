@@ -69,7 +69,7 @@ const (
 	cmdSidebar
 	cmdStatusBar
 	cmdBookmarks
-	cmdThumbnails
+	cmdPages
 	cmdComments
 	cmdLayers
 	cmdInvert
@@ -232,8 +232,8 @@ func commandTable() []command {
 		{cmdToolbar, "view.toolbar", "&Toolbar", "F8", "", func(a *App) { a.cfg.Toolbar = !a.cfg.Toolbar; a.layout() }, nil, func(a *App) bool { return a.cfg.Toolbar }},
 		{cmdSidebar, "view.sidebar", "Side &bar", "F12", "panel_left", func(a *App) { a.cfg.Sidebar = !a.cfg.Sidebar; a.layout() }, nil, func(a *App) bool { return a.cfg.Sidebar }},
 		{cmdStatusBar, "view.status-bar", "Status b&ar", "", "", func(a *App) { a.cfg.StatusBar = !a.cfg.StatusBar; a.layout() }, nil, func(a *App) bool { return a.cfg.StatusBar }},
+		panel(cmdPages, "view.pages", "&Pages", "", "pages"),
 		panel(cmdBookmarks, "view.bookmarks", "Boo&kmarks", "", "bookmarks"),
-		panel(cmdThumbnails, "view.thumbnails", "T&humbnails", "", "thumbnails"),
 		panel(cmdComments, "view.comments", "Co&mments", "", "comments"),
 		panel(cmdLayers, "view.layers", "La&yers", "", "layers"),
 		{cmdInvert, "view.invert-colors", "&Invert colors", "Ctrl+I", "", func(a *App) { a.cfg.InvertColors = !a.cfg.InvertColors; a.redraw() }, nil, func(a *App) bool { return a.cfg.InvertColors }},

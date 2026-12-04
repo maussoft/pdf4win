@@ -260,7 +260,7 @@ func (c *canvas) wheelTurn(delta int, horizontal, ctrl, shift bool, at win.POINT
 }
 
 // wholeScale is the scale of the rough picture of a page: its long side is
-// 192 pixels at 96 DPI. The thumbnails use the same pictures.
+// 192 pixels at 96 DPI.
 func wholeScale(size engine.Size) float64 {
 	return float64(px(192)) / max(size.W, size.H, 1)
 }

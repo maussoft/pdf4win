@@ -112,6 +112,10 @@ type document struct {
 	pending  []engine.Change
 	layers   []engine.Layer
 
+	moving    bool   // a build gives the pages other numbers than those in the window
+	inserting bool   // a file is being read to be put in
+	goAfter   *place // what to show when the pages have moved
+
 	tex   texState   // the SyncTeX file, for LaTeX
 	flash flashState // a place that is shown for a moment
 }

@@ -18,6 +18,9 @@ const (
 	DeleteAnnot           // remove annotation Index of Page
 	EditAnnot             // move annotation Index of Page to Annot.Rect, unless that is empty, and set its Contents
 	SetField              // give the form field named Field the value Value
+	DeletePages           // remove the pages in Pages; at least one page stays
+	InsertBlank           // put an empty page of Size before Page; the number of pages puts it at the end
+	InsertPages           // put all pages of the PDF file File before Page
 )
 
 // Change is one edit of a document.
@@ -29,6 +32,18 @@ type Change struct {
 	Annot NewAnnot
 	Field string
 	Value string // of a check box or a radio button: its OnValue, or "Off"
+
+	Pages    []int  // of DeletePages, counting from zero
+	Size     Size   // of InsertBlank, in points
+	File     []byte // of InsertPages
+	Password string // that File opens with
+}
+
+// MovesPages reports whether the change gives the pages other numbers. The
+// page numbers of the changes after it are those of the document as it
+// leaves it.
+func (c *Change) MovesPages() bool {
+	return c.Op == DeletePages || c.Op == InsertBlank || c.Op == InsertPages
 }
 
 // AnnotType is the kind of a new annotation.
