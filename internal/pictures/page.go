@@ -15,13 +15,20 @@ import (
 	"github.com/mevdschee/pdf4win/internal/engine"
 )
 
-// The sides of a sheet of A4, in points.
-const a4Short, a4Long = 595.28, 841.89
+// Sizes of paper, in points.
+var (
+	A4     = engine.Size{W: 595.28, H: 841.89}
+	Letter = engine.Size{W: 612, H: 792}
+)
 
-// ForPage makes a picture file ready to be a page of a PDF file. A JPEG file
-// goes in as it is, without what the camera wrote in it, such as the place
-// where the photo was taken. Other pictures are written again.
-func ForPage(data []byte) (engine.Picture, error) {
+// margin is 10 mm. Most printers leave out about half of that.
+const margin = 10 / 25.4 * 72
+
+// ForPage makes a picture file ready to be a page of a PDF file, on a sheet of
+// paper of the size that is given; see onPaper. A JPEG file goes in as it is,
+// without what the camera wrote in it, such as the place where the photo was
+// taken. Other pictures are written again.
+func ForPage(data []byte, paper engine.Size) (engine.Picture, error) {
 	if !isPicture(data) {
 		return engine.Picture{}, engine.ErrUnsupported
 	}
@@ -29,7 +36,9 @@ func ForPage(data []byte) (engine.Picture, error) {
 	if err := p.measure(data); err != nil {
 		return engine.Picture{}, err
 	}
-	out := engine.Picture{Size: pageSize(p.size())}
+	w, h := p.size()
+	var out engine.Picture
+	out.Page, out.At = onPaper(w, h, paper)
 	c, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return out, err
@@ -49,7 +58,6 @@ func ForPage(data []byte) (engine.Picture, error) {
 		return out, err
 	}
 	if p.orient != 1 {
-		w, h := p.size()
 		dst := image.NewRGBA(image.Rect(0, 0, w, h))
 		xdraw.NearestNeighbor.Transform(dst, place(&p, img.Bounds().Min, 1, 0, 0, 0), img, img.Bounds(), xdraw.Src, nil)
 		img = dst
@@ -72,17 +80,28 @@ func ForPage(data []byte) (engine.Picture, error) {
 	return out, err
 }
 
-// pageSize is the size of the page for a picture of w by h pixels: as large
-// as fits on A4, standing or lying as the picture does. A small picture does
-// not become larger than it is on the screen.
-func pageSize(w, h int) engine.Size {
-	fw, fh := float64(w), float64(h)
-	sheetW, sheetH := a4Short, a4Long
-	if w > h {
-		sheetW, sheetH = sheetH, sheetW
+// onPaper places a picture of w by h pixels on a sheet of paper, which lies
+// on its side when the picture is wide. It is in the middle, with a margin
+// that a printer can do, and not larger than it is on the screen.
+//
+// A picture with the shape of the paper is a scan of a whole sheet, which has
+// its margins in it. That one covers the page.
+func onPaper(w, h int, paper engine.Size) (engine.Size, engine.Rect) {
+	if !(paper.W >= 36 && paper.H >= 36) {
+		paper = A4
 	}
-	scale := min(sheetW/fw, sheetH/fh, pointsPerPixel)
-	return engine.Size{W: max(fw*scale, 3), H: max(fh*scale, 3)} // 3 points is the least that a page may have
+	page := engine.Size{W: min(paper.W, paper.H), H: max(paper.W, paper.H)}
+	if w > h {
+		page.W, page.H = page.H, page.W
+	}
+	fw, fh := float64(w), float64(h)
+	edge := min(margin, 0.05*min(page.W, page.H))
+	scale := min((page.W-2*edge)/fw, (page.H-2*edge)/fh, pointsPerPixel)
+	if shape := fw / fh * page.H / page.W; shape > 0.98 && shape < 1.02 && fw >= page.W { // 72 pixels to the inch
+		scale = min(page.W/fw, page.H/fh)
+	}
+	x, y := (page.W-fw*scale)/2, (page.H-fh*scale)/2
+	return page, engine.Rect{X0: x, Y0: y, X1: x + fw*scale, Y1: y + fh*scale}
 }
 
 // withoutExif returns a JPEG file without the notes in it: only the parts
@@ -129,8 +148,8 @@ func withoutExif(b []byte) ([]byte, bool) {
 }
 
 // PDF makes a PDF file of one page of a picture file.
-func PDF(file []byte) ([]byte, error) {
-	p, err := ForPage(file)
+func PDF(file []byte, paper engine.Size) ([]byte, error) {
+	p, err := ForPage(file, paper)
 	if err != nil {
 		return nil, err
 	}

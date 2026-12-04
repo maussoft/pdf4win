@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unsafe"
 
 	"github.com/mevdschee/pdf4win/internal/engine"
 	"github.com/mevdschee/pdf4win/internal/pictures"
@@ -122,6 +123,17 @@ func (a *App) saveCompressed(d *document, name string, was int, out []byte) {
 	a.saveCopy(d.path, strings.TrimSuffix(name, filepath.Ext(name))+" compressed.pdf", func() ([]byte, error) { return out, nil })
 }
 
+// defaultPaper is the paper that Windows is set to, A4 or Letter.
+func defaultPaper() engine.Size {
+	const localeIPaperSize, localeReturnNumber = 0x100A, 0x20000000
+	var size uint32
+	procGetLocaleInfoEx.Call(0, localeIPaperSize|localeReturnNumber, uintptr(unsafe.Pointer(&size)), 2)
+	if size == 1 || size == 5 { // Letter, and Legal, which is as wide
+		return pictures.Letter
+	}
+	return pictures.A4
+}
+
 // newFromPictures makes a PDF file of pictures, in a tab of its own. It is a
 // file when the user saves it.
 func (a *App) newFromPictures() {
@@ -134,6 +146,7 @@ func (a *App) newFromPictures() {
 		return
 	}
 	pictures.Sort(paths)
+	paper := defaultPaper()
 	name := "Pictures.pdf"
 	if len(paths) == 1 {
 		name = strings.TrimSuffix(filepath.Base(paths[0]), filepath.Ext(paths[0])) + ".pdf"
@@ -151,7 +164,7 @@ func (a *App) newFromPictures() {
 			var b []byte
 			var page engine.Picture
 			if b, _, err = readFile(p); err == nil {
-				page, err = pictures.ForPage(b)
+				page, err = pictures.ForPage(b, paper)
 			}
 			if err != nil {
 				err = fmt.Errorf("%s cannot be used: %w", filepath.Base(p), err)

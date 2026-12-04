@@ -32,19 +32,20 @@ func fromPictures(list []engine.Picture) (out []byte, err error) {
 	}
 	var doc *asposepdf.Document
 	for i, p := range list {
-		if !(p.Size.W >= 1 && p.Size.H >= 1) {
+		if !(p.Page.W >= 1 && p.Page.H >= 1) {
 			return nil, errors.New("the page has no size")
 		}
 		if i == 0 {
-			doc = asposepdf.NewDocument(p.Size.W, p.Size.H)
-		} else if err := doc.InsertBlankPage(i+1, p.Size.W, p.Size.H); err != nil {
+			doc = asposepdf.NewDocument(p.Page.W, p.Page.H)
+		} else if err := doc.InsertBlankPage(i+1, p.Page.W, p.Page.H); err != nil {
 			return nil, err
 		}
 		page, err := doc.Page(i + 1)
 		if err != nil {
 			return nil, err
 		}
-		if err := page.AddImageFromStream(bytes.NewReader(p.Data), asposepdf.Rectangle{URX: p.Size.W, URY: p.Size.H}); err != nil {
+		at := asposepdf.Rectangle{LLX: p.At.X0, LLY: p.Page.H - p.At.Y1, URX: p.At.X1, URY: p.Page.H - p.At.Y0}
+		if err := page.AddImageFromStream(bytes.NewReader(p.Data), at); err != nil {
 			return nil, err
 		}
 	}

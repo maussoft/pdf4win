@@ -27,6 +27,7 @@ var (
 	dwmapi   = windows.NewLazySystemDLL("dwmapi.dll")
 	ntdll    = windows.NewLazySystemDLL("ntdll.dll")
 
+	procGetLocaleInfoEx       = kernel32.NewProc("GetLocaleInfoEx")
 	procAppendMenuW           = user32.NewProc("AppendMenuW")
 	procEnableMenuItem        = user32.NewProc("EnableMenuItem")
 	procSetMenuInfo           = user32.NewProc("SetMenuInfo")

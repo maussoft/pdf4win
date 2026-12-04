@@ -100,7 +100,7 @@ type pdfFile struct {
 
 // readPDFs reads PDF files, with the passwords they ask for, and pictures, and
 // then calls done. Nothing is done when one of them cannot be used.
-func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
+func (a *App) readPDFs(d *document, at int, paths []string, done func([]pdfFile)) {
 	if len(paths) == 0 {
 		return
 	}
@@ -110,6 +110,7 @@ func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
 	}
 	a.canvas.commitEditor()
 	d.inserting = true
+	paper := d.doc.PageSize(max(at-1, 0)) // of a picture: that of the page before it
 	var list []pdfFile
 	var next func(i int, data []byte, password string, again bool)
 	stop := func(message string) {
@@ -131,7 +132,7 @@ func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
 			if data == nil {
 				data, _, err = readFile(path)
 				if err == nil && pictures.Is(path) {
-					data, err = pictures.PDF(data)
+					data, err = pictures.PDF(data, paper)
 				}
 			}
 			pages := 0
@@ -173,7 +174,7 @@ func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
 // insertFiles puts all pages of PDF files before page at, in the order of
 // the files.
 func (a *App) insertFiles(d *document, at int, paths []string) {
-	a.readPDFs(d, paths, func(files []pdfFile) {
+	a.readPDFs(d, at, paths, func(files []pdfFile) {
 		for _, f := range files {
 			a.addChange(d, engine.Change{Op: engine.InsertPages, Page: at, File: f.data, Password: f.password})
 			at += f.pages
@@ -188,7 +189,7 @@ func (a *App) interleave(d *document) {
 		a.wnd.Hwnd().MessageBox("Choose one file to interleave with.", appName, co.MB_ICONINFORMATION)
 		return
 	}
-	a.readPDFs(d, paths, func(files []pdfFile) {
+	a.readPDFs(d, 0, paths, func(files []pdfFile) {
 		f, reverse := files[0], false
 		if f.pages > 1 {
 			ret, _ := a.wnd.Hwnd().MessageBox("The pages of "+filepath.Base(paths[0])+" come between the pages of this document, one after each page.\n\n"+

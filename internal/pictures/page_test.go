@@ -51,7 +51,7 @@ func exif(file []byte, orient uint16) []byte {
 // corners, from the top left in the order of reading.
 func look(t *testing.T, file []byte) (engine.Size, string) {
 	t.Helper()
-	out, err := pictures.PDF(file)
+	out, err := pictures.PDF(file, pictures.A4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,10 +72,17 @@ func look(t *testing.T, file []byte) (engine.Size, string) {
 	if err := d.Render(0, 1, 0, &tile); err != nil {
 		t.Fatal(err)
 	}
+	p, err := pictures.ForPage(file, pictures.A4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(fx, fy float64) [2]int {
+		return [2]int{int(p.At.X0 + p.At.W()*fx), int(p.At.Y0 + p.At.H()*fy)}
+	}
 	name := ""
-	for _, p := range [][2]int{{w / 4, h / 4}, {w * 3 / 4, h / 4}, {w / 4, h * 3 / 4}, {w * 3 / 4, h * 3 / 4}} {
-		at := (p[1]*w + p[0]) * 4
-		b, g, r := tile.Pix[at] > 128, tile.Pix[at+1] > 128, tile.Pix[at+2] > 128
+	for _, p := range [][2]int{at(.25, .25), at(.75, .25), at(.25, .75), at(.75, .75)} {
+		px := tile.Pix[(p[1]*w+p[0])*4:]
+		b, g, r := px[0] > 128, px[1] > 128, px[2] > 128
 		switch {
 		case r && g && b:
 			name += "W"
@@ -107,16 +114,16 @@ func TestPage(t *testing.T) {
 		want string
 		w, h float64
 	}{
-		{"png", p.Bytes(), "RGBK", 300, 150},
-		{"see-through", see.Bytes(), "RWWW", 30, 30},
-		{"jpeg", plain, "RGBK", 300, 150},
-		{"a large one that lies", jpg(t, corners(3000, 1500)), "RGBK", 841.89, 420.94},
-		{"a large one that stands", jpg(t, corners(1000, 3000)), "RGBK", 280.63, 841.89},
-		{"with notes", exif(plain, 1), "RGBK", 300, 150},
-		{"upside down", exif(plain, 3), "KBGR", 300, 150},
-		{"turned to the right", exif(plain, 6), "BRKG", 150, 300},
-		{"turned to the left", exif(plain, 8), "GKRB", 150, 300},
-		{"a second one behind it", slices.Concat(plain, exif(plain, 1)), "RGBK", 300, 150},
+		{"png", p.Bytes(), "RGBK", 841.89, 595.28},
+		{"see-through", see.Bytes(), "RWWW", 595.28, 841.89},
+		{"jpeg", plain, "RGBK", 841.89, 595.28},
+		{"a large one that lies", jpg(t, corners(3000, 1500)), "RGBK", 841.89, 595.28},
+		{"a large one that stands", jpg(t, corners(1000, 3000)), "RGBK", 595.28, 841.89},
+		{"with notes", exif(plain, 1), "RGBK", 841.89, 595.28},
+		{"upside down", exif(plain, 3), "KBGR", 841.89, 595.28},
+		{"turned to the right", exif(plain, 6), "BRKG", 595.28, 841.89},
+		{"turned to the left", exif(plain, 8), "GKRB", 595.28, 841.89},
+		{"a second one behind it", slices.Concat(plain, exif(plain, 1)), "RGBK", 841.89, 595.28},
 	} {
 		s, got := look(t, c.file)
 		if got != c.want || math.Abs(s.W-c.w) > 0.1 || math.Abs(s.H-c.h) > 0.1 {
@@ -124,7 +131,7 @@ func TestPage(t *testing.T) {
 		}
 	}
 	for name, file := range map[string][]byte{"text": []byte("no picture"), "half": plain[:len(plain)/2], "empty": nil} {
-		if _, err := pictures.PDF(file); err == nil {
+		if _, err := pictures.PDF(file, pictures.A4); err == nil {
 			t.Errorf("%s gives no error", name)
 		}
 	}
@@ -134,5 +141,35 @@ func TestSort(t *testing.T) {
 	files := []string{"b/scan10.jpg", "a/scan2.jpg", "c/Scan1.jpg"}
 	if pictures.Sort(files); !slices.Equal(files, []string{"c/Scan1.jpg", "a/scan2.jpg", "b/scan10.jpg"}) {
 		t.Errorf("sorted: %q", files)
+	}
+}
+
+func TestOnPaper(t *testing.T) {
+	a5 := engine.Size{W: 419.53, H: 595.28}
+	const m = 28.35 // 10 mm
+	for _, c := range []struct {
+		name  string
+		w, h  int
+		paper engine.Size
+		page  engine.Size
+		at    engine.Rect
+	}{
+		{"a scan of the sheet", 2480, 3508, pictures.A4, pictures.A4, engine.Rect{X1: 595.28, Y1: 841.89}},
+		{"one that lies", 3508, 2480, pictures.A4, engine.Size{W: 841.89, H: 595.28}, engine.Rect{X1: 841.89, Y1: 595.28}},
+		{"a photo", 3000, 4000, pictures.A4, pictures.A4, engine.Rect{X0: m, Y0: 62, X1: 595.28 - m, Y1: 779.9}},
+		{"a photo on Letter", 3000, 4000, pictures.Letter, pictures.Letter, engine.Rect{X0: 30.3, Y0: m, X1: 581.7, Y1: 792 - m}},
+		{"paper that lies", 3000, 4000, engine.Size{W: 841.89, H: 595.28}, pictures.A4, engine.Rect{X0: m, Y0: 62, X1: 595.28 - m, Y1: 779.9}},
+		{"a small one", 100, 100, pictures.A4, pictures.A4, engine.Rect{X0: 260.14, Y0: 383.4, X1: 335.14, Y1: 458.4}},
+		{"small paper", 2000, 2000, a5, a5, engine.Rect{X0: 20.98, Y0: 108.9, X1: 398.55, Y1: 486.4}},
+		{"no paper", 2480, 3508, engine.Size{}, pictures.A4, engine.Rect{X1: 595.28, Y1: 841.89}},
+	} {
+		p, err := pictures.ForPage(jpg(t, image.NewGray(image.Rect(0, 0, c.w, c.h))), c.paper)
+		if err != nil {
+			t.Fatal(err)
+		}
+		far := max(math.Abs(p.At.X0-c.at.X0), math.Abs(p.At.Y0-c.at.Y0), math.Abs(p.At.X1-c.at.X1), math.Abs(p.At.Y1-c.at.Y1))
+		if p.Page != c.page || far > 0.5 {
+			t.Errorf("%s: at %v on %v, want %v on %v", c.name, p.At, p.Page, c.at, c.page)
+		}
 	}
 }

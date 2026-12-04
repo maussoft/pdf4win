@@ -35,9 +35,10 @@ colours of Windows.
   is saved in the file. Rotate the view, in the View menu, turns all pages and
   leaves the file as it is.
 - A new PDF file made of pictures (File, New PDF from pictures), with a page
-  for each, in the order of their names. The page has the shape of the picture
-  and is at most as large as A4. What the camera wrote in a photo, such as the
-  place where it was taken, is left out.
+  for each, in the order of their names. The page has the paper size of Windows
+  (A4 or Letter), or in a document that of the page before it, and a margin of
+  10 mm. A scan with the shape of the paper covers the page. What the camera
+  wrote in a photo, such as the place where it was taken, is left out.
 - A smaller copy of a PDF file (File, Compress), for the screen, for print or
   as small as possible. Every page of the copy is compared with the original,
   and what does not look the same is left as it was. Pictures in black and

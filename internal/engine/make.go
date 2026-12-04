@@ -6,7 +6,8 @@ package engine
 // Picture is a picture that can be put on a page as it is.
 type Picture struct {
 	Data []byte // a JPEG file in grey or RGB that stands upright, or a PNG file
-	Size Size   // of the page that it fills
+	Page Size   // the size of the page
+	At   Rect   // where it is on the page
 }
 
 // Compression says how small a copy has to become.
