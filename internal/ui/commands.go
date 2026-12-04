@@ -28,6 +28,8 @@ const (
 	cmdProperties
 	cmdNewWindow
 	cmdExit
+	cmdCompress
+	cmdFromPictures
 
 	cmdUndo
 	cmdRedo
@@ -187,6 +189,8 @@ func commandTable() []command {
 		{cmdReopen, "file.reopen", "Reopen closed &tab", "Ctrl+Shift+T", "", (*App).reopenClosed, func(a *App) bool { return len(a.closed) > 0 }, nil},
 		{cmdSave, "file.save", "&Save", "Ctrl+S", "save", func(a *App) { a.save(false) }, func(a *App) bool { return hasDoc(a) && a.doc().modified() }, nil},
 		{cmdSaveAs, "file.save-as", "Save &as...", "Ctrl+Shift+S", "", func(a *App) { a.save(true) }, hasDoc, nil},
+		{cmdCompress, "file.compress", "Co&mpress...", "", "", (*App).compressDialog, isPDF, nil},
+		{cmdFromPictures, "file.new-from-pictures", "New PDF from p&ictures...", "", "", (*App).newFromPictures, nil, nil},
 		{cmdShowInFolder, "file.show-in-folder", "Show in &folder", "", "", (*App).showInFolder, func(a *App) bool { return a.doc() != nil && a.doc().path != "" }, nil},
 		{cmdPrint, "file.print", "&Print...", "Ctrl+P", "print", (*App).printDialog, hasDoc, nil},
 		{cmdProperties, "file.properties", "P&roperties", "Ctrl+D", "info", (*App).showProperties, hasDoc, nil},

@@ -77,7 +77,7 @@ func (a *App) menuBar(index int, at win.POINT) {
 	defer m.DestroyMenu() // destroys the submenus too
 	switch index {
 	case 0: // File
-		a.menuItems(m, cmdOpen, cmdClose, cmdReopen, nil, cmdSave, cmdSaveAs, nil, cmdPrint, nil, cmdShowInFolder, cmdProperties)
+		a.menuItems(m, cmdOpen, cmdFromPictures, cmdClose, cmdReopen, nil, cmdSave, cmdSaveAs, cmdCompress, nil, cmdPrint, nil, cmdShowInFolder, cmdProperties)
 		if len(a.cfg.Recent) > 0 {
 			recent, _ := win.CreatePopupMenu()
 			for i, r := range a.cfg.Recent {

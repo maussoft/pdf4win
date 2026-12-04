@@ -69,6 +69,7 @@ type App struct {
 	tool       toolKind
 	hideAnnots bool
 	print      printState
+	compress   compressState
 	speech     speech
 	full       fullState
 	autoScroll int // pixels for a tick; 0 is off
@@ -820,6 +821,8 @@ func (a *App) escape() {
 		a.clearFind()
 	case a.print.busy:
 		a.print.stop.Store(true)
+	case a.compress.busy:
+		a.compress.stop.Store(true)
 	case a.full.on:
 		a.setFullscreen(false, false)
 	}

@@ -25,14 +25,23 @@ colours of Windows.
 - Fullscreen (F11) and presentation (F5).
 - A side bar with the pages as thumbnails, the bookmarks, the comments and
   the layers of the document. Layers can be shown and hidden.
-- Adding, moving, rotating and removing pages: right click a page in the side bar to put
-  in the pages of another PDF file or a blank page, or to move, rotate or
-  delete the page, or save it as a file of its own. Ctrl+click and Shift+click
-  select more pages, to do that with all of them or to reverse their order. A
-  PDF file dropped between the pages is put in there. Interleave with file
-  puts scanned backs between the fronts. Undo takes it back. Rotating a page this way, or with a right click on the page
-  itself, is saved in the file. Rotate the view, in the View menu, turns all
-  pages and leaves the file as it is.
+- Adding, moving, rotating and removing pages: right click a page in the side
+  bar to put in the pages of another PDF file, a picture or a blank page, or to
+  move, rotate or delete the page, or save it as a file of its own. Ctrl+click
+  and Shift+click select more pages, to do that with all of them or to reverse
+  their order. PDF files and pictures dropped between the pages are put in
+  there. Interleave with file puts scanned backs between the fronts. Undo takes
+  it back. Rotating a page this way, or with a right click on the page itself,
+  is saved in the file. Rotate the view, in the View menu, turns all pages and
+  leaves the file as it is.
+- A new PDF file made of pictures (File, New PDF from pictures), with a page
+  for each, in the order of their names. The page has the shape of the picture
+  and is at most as large as A4. What the camera wrote in a photo, such as the
+  place where it was taken, is left out.
+- A smaller copy of a PDF file (File, Compress), for the screen, for print or
+  as small as possible. Every page of the copy is compared with the original,
+  and what does not look the same is left as it was. Pictures in black and
+  white, in CMYK, with a palette or with transparent parts are not touched.
 - Links inside the document and to the web, back and forward, go to a page
   by its number or by its label ("iv", "A-1"), favourite pages.
 - Select text with the mouse, copy it, select all. Double click selects a
@@ -345,6 +354,8 @@ token from the SimplySign mobile app. SimplySign Desktop is not needed.
 - `internal/impose`: page ranges, pages on a sheet, booklets and the strips a
   page is printed in.
 - `internal/search`: find in the documents of a folder.
+- `internal/shrink`: a smaller copy of a file, checked page by page.
+- `internal/pagesel`: the selected pages of the side bar and their order.
 - `internal/synctex`: a reader for the SyncTeX files of LaTeX.
 - `internal/ui`: the window. `app.go` the window and its state,
   `commands.go` the one table of commands that the menus, the toolbar, the

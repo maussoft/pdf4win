@@ -17,6 +17,7 @@ import (
 
 	"github.com/mevdschee/pdf4win/internal/engine"
 	"github.com/mevdschee/pdf4win/internal/pagesel"
+	"github.com/mevdschee/pdf4win/internal/pictures"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"
@@ -24,6 +25,13 @@ import (
 )
 
 var pdfTypes = []winsh.COMDLG_FILTERSPEC{{Name: "PDF files (*.pdf)", Spec: "*.pdf"}}
+
+// The files of which the pages can be put in.
+var pageTypes = []winsh.COMDLG_FILTERSPEC{
+	{Name: "PDF files and pictures", Spec: "*.pdf;" + pictureTypes},
+	{Name: "PDF files (*.pdf)", Spec: "*.pdf"},
+	{Name: "Pictures", Spec: pictureTypes},
+}
 
 // busyPages reports whether the page numbers in the window are not to be
 // used for a new change.
@@ -83,15 +91,15 @@ func (a *App) editable() *document {
 	return d
 }
 
-// pdfFile is a PDF file that was read to be put in.
+// pdfFile is a PDF file that was read to be put in, or made of a picture.
 type pdfFile struct {
 	data     []byte
 	password string
 	pages    int
 }
 
-// readPDFs reads PDF files, with the passwords they ask for, and then calls
-// done. Nothing is done when one of them cannot be used.
+// readPDFs reads PDF files, with the passwords they ask for, and pictures, and
+// then calls done. Nothing is done when one of them cannot be used.
 func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
 	if len(paths) == 0 {
 		return
@@ -122,6 +130,9 @@ func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
 			var err error
 			if data == nil {
 				data, _, err = readFile(path)
+				if err == nil && pictures.Is(path) {
+					data, err = pictures.PDF(data)
+				}
 			}
 			pages := 0
 			if err == nil {
@@ -172,7 +183,7 @@ func (a *App) insertFiles(d *document, at int, paths []string) {
 
 // interleave puts the pages of a file between those of the document.
 func (a *App) interleave(d *document) {
-	paths := openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes)
+	paths := openFileDialog(a.wnd.Hwnd(), d.path, pageTypes)
 	if len(paths) > 1 {
 		a.wnd.Hwnd().MessageBox("Choose one file to interleave with.", appName, co.MB_ICONINFORMATION)
 		return
@@ -215,22 +226,30 @@ func (a *App) savePages(d *document, pages []int) {
 	default:
 		name += " pages.pdf"
 	}
-	path, ok := saveFileDialog(a.wnd.Hwnd(), d.path, name, pdfTypes, "pdf")
+	a.saveCopy(d.path, name, func() ([]byte, error) {
+		if len(others) == 0 {
+			return data, nil
+		}
+		return engine.Apply(data, password, []engine.Change{{Op: engine.DeletePages, Pages: others}})
+	})
+}
+
+// saveCopy asks for a name and writes what make returns to it, next to the
+// documents that are open and not over one of them.
+func (a *App) saveCopy(current, name string, make func() ([]byte, error)) {
+	path, ok := saveFileDialog(a.wnd.Hwnd(), current, name, pdfTypes, "pdf")
 	if !ok {
 		return
 	}
 	for _, open := range a.docs {
 		if open.path != "" && sameFile(open.path, path) {
-			a.wnd.Hwnd().MessageBox(filepath.Base(path)+" is open. Choose another name for the pages.", appName, co.MB_ICONEXCLAMATION)
+			a.wnd.Hwnd().MessageBox(filepath.Base(path)+" is open. Choose another name for the copy.", appName, co.MB_ICONEXCLAMATION)
 			return
 		}
 	}
 	a.say("Saving " + filepath.Base(path) + "...")
 	go func() {
-		out, err := data, error(nil)
-		if len(others) > 0 {
-			out, err = engine.Apply(data, password, []engine.Change{{Op: engine.DeletePages, Pages: others}})
-		}
+		out, err := make()
 		if err == nil {
 			err = writeFileAtomic(path, out)
 		}
@@ -342,9 +361,9 @@ func (s *sidebar) pageMenu(page int, at win.POINT) {
 	}
 	switch id {
 	case fileBefore:
-		a.insertFiles(d, first, openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes))
+		a.insertFiles(d, first, openFileDialog(a.wnd.Hwnd(), d.path, pageTypes))
 	case fileAfter:
-		a.insertFiles(d, last+1, openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes))
+		a.insertFiles(d, last+1, openFileDialog(a.wnd.Hwnd(), d.path, pageTypes))
 	case blankBefore: // as large as the page that it is next to
 		a.change(d, engine.Change{Op: engine.InsertBlank, Page: first, Size: d.doc.PageSize(min(first, n-1))})
 	case blankAfter:
@@ -480,7 +499,7 @@ func (s *sidebar) acceptDrops() {
 			*effect = co.DROPEFFECT_NONE
 			return co.HRESULT_S_OK
 		}
-		pdfs, _ := splitPDFs(files)
+		pdfs, _ := splitFiles(files)
 		s.dropping = len(pdfs) > 0
 		over(pt, effect)
 		return co.HRESULT_S_OK
@@ -520,13 +539,14 @@ func (s *sidebar) gapAt(d *document, y int) int {
 	return s.pageAt(d, y+cell/2)
 }
 
-// dropped puts the PDF files in the document and opens the others in tabs,
+// dropped puts the PDF files and the pictures in the document and opens the others in tabs,
 // as a drop elsewhere does.
 func (s *sidebar) dropped(files []string, y int) {
 	a := s.a
 	procSetForegroundWindow.Call(uintptr(a.wnd.Hwnd()))
-	pdfs, others := splitPDFs(files)
+	pdfs, others := splitFiles(files)
 	if d := a.editable(); d != nil {
+		pictures.Sort(pdfs) // Explorer starts with the one that was dragged
 		a.insertFiles(d, s.gapAt(d, y), pdfs)
 	} else {
 		others = files
@@ -536,9 +556,9 @@ func (s *sidebar) dropped(files []string, y int) {
 	}
 }
 
-func splitPDFs(files []string) (pdfs, others []string) {
+func splitFiles(files []string) (pdfs, others []string) {
 	for _, f := range files {
-		if strings.EqualFold(filepath.Ext(f), ".pdf") {
+		if strings.EqualFold(filepath.Ext(f), ".pdf") || pictures.Is(f) {
 			pdfs = append(pdfs, f)
 		} else {
 			others = append(others, f)

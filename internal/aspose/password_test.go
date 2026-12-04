@@ -77,3 +77,17 @@ func TestPassword(t *testing.T) {
 		t.Error("the save changed the bytes of the file it started from")
 	}
 }
+
+// TestCompressLocked checks that a smaller copy asks for the same password.
+func TestCompressLocked(t *testing.T) {
+	out, err := engine.Compress(locked(t, "secret"), "secret", engine.Compression{DPI: 150, Quality: 75, Fonts: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := engine.Load(out, "a.pdf", ""); !errors.Is(err, engine.ErrPassword) {
+		t.Errorf("without the password: %v", err)
+	}
+	if d, err := engine.Load(out, "a.pdf", "secret"); err != nil || d.NumPages() != 4 {
+		t.Errorf("with the password: %v", err)
+	}
+}

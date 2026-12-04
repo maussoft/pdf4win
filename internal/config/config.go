@@ -52,6 +52,10 @@ type Settings struct {
 	PrintScale    string `json:"printScale"`
 	PrintPerSheet int    `json:"printPerSheet"` // pages on a side of a sheet; 0 is a booklet
 
+	// Compress is what happens to the pictures in a smaller copy: "print",
+	// "screen", "small" or "none".
+	Compress string `json:"compress"`
+
 	// Annotations: who makes them, and in which colour (RRGGBB).
 	Author         string `json:"author"`
 	HighlightColor string `json:"highlightColor"`
@@ -108,7 +112,7 @@ func Default() *Settings {
 		Toolbar: true, StatusBar: true, Sidebar: true, SidebarWidth: 240, SidebarPanel: "pages",
 		Layout: "single", Continuous: true, Fit: "width", Zoom: 1,
 		Theme: "system", BookFontSize: 12,
-		PrintScale: "fit", PrintPerSheet: 1,
+		PrintScale: "fit", PrintPerSheet: 1, Compress: "screen",
 		HighlightColor: "FFE600", InkColor: "E81123",
 		RestoreSession: true, ReuseInstance: true, AutoReload: true,
 		CacheMB: 256,
@@ -154,6 +158,7 @@ func (s *Settings) check() {
 	oneOf(&s.Fit, d.Fit, "width", "page", "none")
 	oneOf(&s.Theme, d.Theme, "system", "light", "dark")
 	oneOf(&s.PrintScale, d.PrintScale, "fit", "shrink", "none")
+	oneOf(&s.Compress, d.Compress, "print", "screen", "small", "none")
 	if s.Zoom < 0.1 || s.Zoom > 64 {
 		s.Zoom = d.Zoom
 	}
