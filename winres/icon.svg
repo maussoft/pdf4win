@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!--
+    The pdf4win icon: a page with a folded corner, a bookmark ribbon and
+    three lines of text, the last one short. It is drawn in the colours of
+    the note4win icon and, like that one, has no backdrop and sits on a
+    16 unit grid, so it stays readable at 16 px (one grid unit is one pixel
+    there). Rendered to PNG by tools/genicon.
+  -->
+  <defs>
+    <linearGradient id="page" gradientUnits="userSpaceOnUse" x1="48" y1="16" x2="208" y2="240">
+      <stop offset="0" stop-color="#8AD4FB"/>
+      <stop offset="1" stop-color="#3FA3EA"/>
+    </linearGradient>
+  </defs>
+
+  <!-- page, with its top right corner cut off -->
+  <path d="M72 16 H160 L208 64 V216 a24 24 0 0 1 -24 24 H72 a24 24 0 0 1 -24 -24 V40 a24 24 0 0 1 24 -24 Z" fill="url(#page)"/>
+  <!-- the corner, folded over -->
+  <path d="M160 16 L208 64 H176 a16 16 0 0 1 -16 -16 Z" fill="#0B4F9E"/>
+
+  <!-- bookmark ribbon -->
+  <path d="M80 16 H112 V104 L96 88 L80 104 Z" fill="#F29A0C"/>
+
+  <!-- lines of text -->
+  <rect x="80" y="128" width="96" height="16" rx="8" fill="#0B4F9E"/>
+  <rect x="80" y="160" width="96" height="16" rx="8" fill="#0B4F9E"/>
+  <rect x="80" y="192" width="48" height="16" rx="8" fill="#0B4F9E"/>
+</svg>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSI definition, built with wixl (msitools) by release.sh:
+  wixl -a x64 -D Version=x.y.z -D FileVersion=x.y.z.b -D ExePath=... -D IconPath=...
+       -D NoticesPath=... -D LicensePath=... -o out.msi pdf4win.wxs
+  It installs per user, without admin rights, into %LOCALAPPDATA%\Programs\pdf4win.
+  The UpgradeCode must never change, so new versions replace old ones.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="pdf4win" Language="1033" Version="$(var.Version)"
+           Manufacturer="Maurits van der Schee" UpgradeCode="7B656E99-5EDD-401F-9C2A-1C4A62DDB42F">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
+             Description="pdf4win $(var.Version)" Comments="A PDF reader for Windows"/>
+    <Media Id="1" Cabinet="pdf4win.cab" EmbedCab="yes"/>
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of pdf4win is already installed."/>
+
+    <Icon Id="pdf4win.ico" SourceFile="$(var.IconPath)"/>
+    <Property Id="ARPPRODUCTICON" Value="pdf4win.ico"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mevdschee/pdf4win"/>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsFolder" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="pdf4win">
+            <!-- Per-user components need a registry key path, not the file. -->
+            <Component Id="MainExecutable" Guid="*" Win64="yes">
+              <!-- The version must be set: an unversioned file never replaces
+                   the versioned exe of the old install during an upgrade, and
+                   removing the old version then deletes it. -->
+              <File Id="pdf4win.exe" Name="pdf4win.exe" Source="$(var.ExePath)"
+                    DefaultVersion="$(var.FileVersion)"/>
+              <!-- The licenses of the libraries in the exe. Apache-2.0 asks
+                   for its text and the notice files to come with the program;
+                   Help, Third-party notices shows the same text. The names
+                   are short ones (8.3): wixl writes no short name next to a
+                   long one, which Windows Installer asks for. -->
+              <File Id="notices.txt" Name="NOTICES.txt" Source="$(var.NoticesPath)"/>
+              <File Id="license.txt" Name="LICENSE.txt" Source="$(var.LicensePath)"/>
+              <RemoveFolder Id="RemoveInstallDir" On="uninstall"/>
+              <RegistryValue Root="HKCU" Key="Software\pdf4win" Name="exe"
+                             Type="integer" Value="1" KeyPath="yes"/>
+            </Component>
+            <!-- "Open with" in Explorer offers pdf4win for documents, and
+                 "pdf4win" works in the Run box. Nothing is taken over: .pdf
+                 and the other types keep the program they had. -->
+            <Component Id="OpenWith" Guid="*" Win64="yes">
+              <RegistryValue Root="HKCU" Key="Software\pdf4win" Name="openwith"
+                             Type="integer" Value="1" KeyPath="yes"/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe"
+                             Name="FriendlyAppName" Type="string" Value="pdf4win"/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\shell\open\command"
+                             Type="string" Value="&quot;[INSTALLDIR]pdf4win.exe&quot; &quot;%1&quot;"/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".pdf" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".epub" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".mobi" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".azw" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".azw3" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".fb2" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".chm" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".docx" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".pptx" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".xlsx" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".cbz" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".cbt" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".svg" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".png" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".jpg" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".jpeg" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".gif" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".bmp" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".tif" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".tiff" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".webp" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Classes\Applications\pdf4win.exe\SupportedTypes"
+                             Name=".jp2" Type="string" Value=""/>
+              <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\pdf4win.exe"
+                             Type="string" Value="[INSTALLDIR]pdf4win.exe"/>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenuShortcut" Guid="*">
+          <Shortcut Id="pdf4winShortcut" Name="pdf4win" Description="PDF reader"
+                    Target="[INSTALLDIR]pdf4win.exe" WorkingDirectory="INSTALLDIR"/>
+          <RegistryValue Root="HKCU" Key="Software\pdf4win" Name="installed"
+                         Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Main" Level="1">
+      <ComponentRef Id="MainExecutable"/>
+      <ComponentRef Id="OpenWith"/>
+      <ComponentRef Id="StartMenuShortcut"/>
+    </Feature>
+  </Product>
+</Wix>
