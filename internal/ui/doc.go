@@ -17,6 +17,7 @@ import (
 
 	"github.com/mevdschee/pdf4win/internal/config"
 	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/mevdschee/pdf4win/internal/pagesel"
 	"github.com/mevdschee/pdf4win/internal/pagetext"
 	"github.com/mevdschee/pdf4win/internal/view"
 )
@@ -114,7 +115,11 @@ type document struct {
 
 	moving    bool   // a build gives the pages other numbers than those in the window
 	inserting bool   // a file is being read to be put in
-	goAfter   *place // what to show when the pages have moved
+	goAfter   *place // what to show when the pages have moved,
+	stripGoes bool   // and whether the side bar scrolls to it
+
+	marked      pagesel.Selection // the pages that are selected in the side bar
+	markedAfter pagesel.Selection // and when the pages have moved
 
 	tex   texState   // the SyncTeX file, for LaTeX
 	flash flashState // a place that is shown for a moment

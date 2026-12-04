@@ -462,7 +462,7 @@ func (c *canvas) contextMenu(at win.POINT) {
 	page, pos, onPage := d.v.ToPage(int(pt.X), int(pt.Y))
 	m, _ := win.CreatePopupMenu()
 	defer m.DestroyMenu()
-	const copyLink, copyImage, editNote = cmdLocal, cmdLocal + 1, cmdLocal + 2
+	const copyLink, editNote, left, right = cmdLocal, cmdLocal + 1, cmdLocal + 2, cmdLocal + 3
 	var link *engine.Link
 	if onPage {
 		link = c.linkAt(d, page, pos)
@@ -482,8 +482,11 @@ func (c *canvas) contextMenu(at win.POINT) {
 	} else {
 		a.menuItems(m, cmdCopy)
 	}
-	a.menuItems(m, cmdSelectAll, nil, cmdBack, cmdForward, nil, cmdZoomIn, cmdZoomOut, cmdFitWidth, cmdFitPage, nil,
-		cmdRotateLeft, cmdRotateRight, nil, cmdAddFavorite, cmdPrint, cmdProperties)
+	a.menuItems(m, cmdSelectAll, nil, cmdBack, cmdForward, nil, cmdZoomIn, cmdZoomOut, cmdFitWidth, cmdFitPage, nil)
+	if onPage && a.rotateItems(m, d, left, right, "page") {
+		appendMenu(m, mfSeparator, 0, "")
+	}
+	a.menuItems(m, cmdAddFavorite, cmdPrint, cmdProperties)
 	if a.full.on {
 		a.menuItems(m, nil, cmdEscape)
 	}
@@ -491,6 +494,10 @@ func (c *canvas) contextMenu(at win.POINT) {
 	case 0:
 	case copyLink:
 		setClipboardText(a.wnd.Hwnd(), link.URI)
+	case left:
+		a.rotatePages(d, []int{page}, -1)
+	case right:
+		a.rotatePages(d, []int{page}, 1)
 	case editNote:
 		a.editNote(d, d.pickedPage, d.picked)
 	case cmdToolHighlight, cmdToolUnderline, cmdToolStrikeOut:

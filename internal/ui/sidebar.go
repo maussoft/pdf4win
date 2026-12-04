@@ -192,12 +192,7 @@ func (s *sidebar) events() {
 	s.pageEvents()
 	ton.WmLButtonDown(func(p ui.WmMouse) {
 		if d := s.a.doc(); d != nil && d.doc != nil {
-			_, cell := s.thumbSize()
-			page := (int(p.Pos().Y) + s.scroll) / max(1, cell)
-			if page >= 0 && page < d.doc.NumPages() {
-				s.a.goToPage(page, true)
-				s.a.focusPages()
-			}
+			s.click(s.pageAt(d, int(p.Pos().Y)), p.HasCtrl(), p.HasShift())
 		}
 	})
 }
@@ -560,6 +555,9 @@ func (s *sidebar) paintThumbs() {
 			x := (rc.Right - w) / 2
 			y := top + px(8) + (int32(boxH)-ht)/2
 			pr := win.RECT{Left: x, Top: y, Right: x + w, Bottom: y + ht}
+			if d.marked.Has(page) {
+				blendRect(hdc, win.RECT{Left: 0, Top: top, Right: rc.Right, Bottom: top + int32(cell)}, colors.accent, 60)
+			}
 			if page == current {
 				mark := win.RECT{Left: pr.Left - px(4), Top: pr.Top - px(4), Right: pr.Right + px(4), Bottom: pr.Bottom + px(4)}
 				roundRect(hdc, mark, px(4), colors.accent, 0xFFFFFFFF)

@@ -14,13 +14,16 @@ import (
 type Op int
 
 const (
-	AddAnnot    Op = iota // a new annotation on Page, described by Annot
-	DeleteAnnot           // remove annotation Index of Page
-	EditAnnot             // move annotation Index of Page to Annot.Rect, unless that is empty, and set its Contents
-	SetField              // give the form field named Field the value Value
-	DeletePages           // remove the pages in Pages; at least one page stays
-	InsertBlank           // put an empty page of Size before Page; the number of pages puts it at the end
-	InsertPages           // put all pages of the PDF file File before Page
+	AddAnnot        Op = iota // a new annotation on Page, described by Annot
+	DeleteAnnot               // remove annotation Index of Page
+	EditAnnot                 // move annotation Index of Page to Annot.Rect, unless that is empty, and set its Contents
+	SetField                  // give the form field named Field the value Value
+	DeletePages               // remove the pages in Pages; at least one page stays
+	InsertBlank               // put an empty page of Size before Page; the number of pages puts it at the end
+	InsertPages               // put all pages of the PDF file File before Page
+	InterleavePages           // take turns between the pages and those of the PDF file File
+	RotatePages               // turn the pages in Pages by Turn
+	OrderPages                // put the pages in another order, see Order
 )
 
 // Change is one edit of a document.
@@ -33,17 +36,21 @@ type Change struct {
 	Field string
 	Value string // of a check box or a radio button: its OnValue, or "Off"
 
-	Pages    []int  // of DeletePages, counting from zero
+	Pages    []int  // of DeletePages and RotatePages, counting from zero
+	Turn     int    // of RotatePages: quarters to the right, or to the left when negative
+	Order    []int  // of OrderPages: for every place, the page that comes there
 	Size     Size   // of InsertBlank, in points
-	File     []byte // of InsertPages
+	File     []byte // of InsertPages and InterleavePages
+	Reverse  bool   // of InterleavePages: the pages of File from the last to the first
 	Password string // that File opens with
 }
 
-// MovesPages reports whether the change gives the pages other numbers. The
-// page numbers of the changes after it are those of the document as it
+// MovesPages reports whether the change gives the pages other numbers, or a
+// page other coordinates. The changes after it are about the document as it
 // leaves it.
 func (c *Change) MovesPages() bool {
-	return c.Op == DeletePages || c.Op == InsertBlank || c.Op == InsertPages
+	return c.Op == DeletePages || c.Op == InsertBlank || c.Op == InsertPages ||
+		c.Op == InterleavePages || c.Op == OrderPages || c.Op == RotatePages
 }
 
 // AnnotType is the kind of a new annotation.

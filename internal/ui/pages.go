@@ -2,16 +2,21 @@
 
 package ui
 
-// Adding and removing pages: from the menu of the pages in the side bar, and
-// by dropping a PDF file between them. As with every edit the file itself
-// stays as it is until the document is saved, and undo takes it back.
+// Adding, removing, moving and turning pages: from the menu of the pages in the side
+// bar, which is about all pages that are selected there, and by dropping a
+// PDF file between them. As with every edit the file itself stays as it is
+// until the document is saved, and undo takes it back.
 
 import (
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/mevdschee/pdf4win/internal/pagesel"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"
@@ -29,21 +34,42 @@ func (d *document) busyPages() bool { return d.moving || d.inserting }
 func (d *document) pagesMove(c engine.Change, undo bool) {
 	d.moving = true
 	d.back, d.fwd = nil, nil
+	d.markedAfter = pagesel.Selection{}
 	if d.goAfter != nil {
 		return // the first of several
 	}
+	d.stripGoes = true
+	h := d.here()
 	switch {
+	case c.Op == engine.RotatePages:
+		d.markedAfter = d.marked
+		if slices.Contains(c.Pages, h.page) {
+			h.at = engine.Point{}
+		}
+		d.goAfter, d.stripGoes = &h, false
+	case c.Op == engine.OrderPages:
+		// The page that is read stays in sight, wherever it went.
+		order := c.Order
+		if undo {
+			order = pagesel.Invert(order)
+		}
+		d.markedAfter = d.marked.Follow(order)
+		if to := slices.Index(order, h.page); to != h.page {
+			h.page = to
+			d.goAfter = &h
+		}
 	case c.Op != engine.DeletePages:
 		d.goAfter = &place{page: c.Page}
 	case undo:
 		d.goAfter = &place{page: c.Pages[0]}
 	default:
-		h := d.here()
-		if c.Pages[0] < h.page {
-			h.page--
+		d.stripGoes = false
+		above, gone := slices.BinarySearch(c.Pages, h.page)
+		if gone {
+			d.goAfter = &place{page: h.page - above}
+		} else if above > 0 {
+			h.page -= above
 			d.goAfter = &h
-		} else if c.Pages[0] == h.page {
-			d.goAfter = &place{page: h.page}
 		}
 	}
 }
@@ -57,9 +83,16 @@ func (a *App) editable() *document {
 	return d
 }
 
-// insertFiles puts all pages of PDF files before page at, in the order of
-// the files. They are read first, with the passwords they ask for.
-func (a *App) insertFiles(d *document, at int, paths []string) {
+// pdfFile is a PDF file that was read to be put in.
+type pdfFile struct {
+	data     []byte
+	password string
+	pages    int
+}
+
+// readPDFs reads PDF files, with the passwords they ask for, and then calls
+// done. Nothing is done when one of them cannot be used.
+func (a *App) readPDFs(d *document, paths []string, done func([]pdfFile)) {
 	if len(paths) == 0 {
 		return
 	}
@@ -69,7 +102,7 @@ func (a *App) insertFiles(d *document, at int, paths []string) {
 	}
 	a.canvas.commitEditor()
 	d.inserting = true
-	var list []engine.Change
+	var list []pdfFile
 	var next func(i int, data []byte, password string, again bool)
 	stop := func(message string) {
 		d.inserting = false
@@ -80,9 +113,7 @@ func (a *App) insertFiles(d *document, at int, paths []string) {
 	next = func(i int, data []byte, password string, again bool) {
 		if i == len(paths) {
 			d.inserting = false
-			for _, c := range list {
-				a.addChange(d, c)
-			}
+			done(list)
 			return
 		}
 		path := paths[i]
@@ -120,8 +151,7 @@ func (a *App) insertFiles(d *document, at int, paths []string) {
 					stop("The pages of " + name + " cannot be put in.\n\n" + err.Error())
 					return
 				}
-				list = append(list, engine.Change{Op: engine.InsertPages, Page: at, File: data, Password: password})
-				at += pages
+				list = append(list, pdfFile{data, password, pages})
 				next(i+1, nil, "", false)
 			})
 		}()
@@ -129,62 +159,264 @@ func (a *App) insertFiles(d *document, at int, paths []string) {
 	next(0, nil, "", false)
 }
 
-// pageMenu is the menu of a page in the side bar; page is the number of
-// pages for the room below the last one.
+// insertFiles puts all pages of PDF files before page at, in the order of
+// the files.
+func (a *App) insertFiles(d *document, at int, paths []string) {
+	a.readPDFs(d, paths, func(files []pdfFile) {
+		for _, f := range files {
+			a.addChange(d, engine.Change{Op: engine.InsertPages, Page: at, File: f.data, Password: f.password})
+			at += f.pages
+		}
+	})
+}
+
+// interleave puts the pages of a file between those of the document.
+func (a *App) interleave(d *document) {
+	paths := openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes)
+	if len(paths) > 1 {
+		a.wnd.Hwnd().MessageBox("Choose one file to interleave with.", appName, co.MB_ICONINFORMATION)
+		return
+	}
+	a.readPDFs(d, paths, func(files []pdfFile) {
+		f, reverse := files[0], false
+		if f.pages > 1 {
+			ret, _ := a.wnd.Hwnd().MessageBox("The pages of "+filepath.Base(paths[0])+" come between the pages of this document, one after each page.\n\n"+
+				"Start with its last page? Choose Yes when you turned over the whole stack of paper to scan the backs.", "Interleave", co.MB_YESNOCANCEL|co.MB_ICONQUESTION)
+			if ret != co.ID_YES && ret != co.ID_NO || !a.isOpen(d) {
+				return
+			}
+			reverse = ret == co.ID_YES
+		}
+		a.change(d, engine.Change{Op: engine.InterleavePages, File: f.data, Password: f.password, Reverse: reverse})
+	})
+}
+
+// savePages writes pages to a file of their own, with the edits that are in
+// them. The document stays as it is.
+func (a *App) savePages(d *document, pages []int) {
+	if d.building {
+		a.say("The changes are still being made, try again in a moment")
+		return
+	}
+	data, password := d.bytes(), d.password
+	var others []int
+	for i := range d.doc.NumPages() {
+		if !slices.Contains(pages, i) {
+			others = append(others, i)
+		}
+	}
+	first, last := pages[0], pages[len(pages)-1]
+	name := strings.TrimSuffix(d.name, filepath.Ext(d.name))
+	switch {
+	case first == last:
+		name += fmt.Sprintf(" page %d.pdf", first+1)
+	case last-first == len(pages)-1:
+		name += fmt.Sprintf(" pages %d-%d.pdf", first+1, last+1)
+	default:
+		name += " pages.pdf"
+	}
+	path, ok := saveFileDialog(a.wnd.Hwnd(), d.path, name, pdfTypes, "pdf")
+	if !ok {
+		return
+	}
+	for _, open := range a.docs {
+		if open.path != "" && sameFile(open.path, path) {
+			a.wnd.Hwnd().MessageBox(filepath.Base(path)+" is open. Choose another name for the pages.", appName, co.MB_ICONEXCLAMATION)
+			return
+		}
+	}
+	a.say("Saving " + filepath.Base(path) + "...")
+	go func() {
+		out, err := data, error(nil)
+		if len(others) > 0 {
+			out, err = engine.Apply(data, password, []engine.Change{{Op: engine.DeletePages, Pages: others}})
+		}
+		if err == nil {
+			err = writeFileAtomic(path, out)
+		}
+		a.post(func() {
+			if err != nil {
+				a.wnd.Hwnd().MessageBox("Could not save "+filepath.Base(path)+".\n\n"+err.Error(), appName, co.MB_ICONEXCLAMATION)
+				return
+			}
+			a.say("Saved " + filepath.Base(path))
+		})
+	}()
+}
+
+// sameFile reports whether two paths lead to one file.
+func sameFile(a, b string) bool {
+	if samePath(a, b) {
+		return true
+	}
+	x, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	y, err := os.Stat(b)
+	return err == nil && os.SameFile(x, y)
+}
+
+// pageMenu is the menu of the selected pages when page is one of them, and
+// of that page only when it is not; page is the number of pages for the room
+// below the last one.
 func (s *sidebar) pageMenu(page int, at win.POINT) {
+	const fileBefore, fileAfter, blankBefore, blankAfter = cmdLocal, cmdLocal + 1, cmdLocal + 2, cmdLocal + 3
+	const up, down, remove, left, right = cmdLocal + 4, cmdLocal + 5, cmdLocal + 6, cmdLocal + 7, cmdLocal + 8
+	const weave, reverse, saveAs = cmdLocal + 9, cmdLocal + 10, cmdLocal + 11
 	a := s.a
 	d := a.editable()
 	if d == nil {
+		d := a.doc()
+		m, err := win.CreatePopupMenu()
+		if err != nil {
+			return
+		}
+		defer m.DestroyMenu()
+		if d == nil || d.doc == nil || !a.rotateItems(m, d, left, right, "page") {
+			return
+		}
+		switch a.popup(m, at) {
+		case left:
+			a.rotatePages(d, nil, -1)
+		case right:
+			a.rotatePages(d, nil, 1)
+		}
 		return
 	}
-	const fileBefore, fileAfter, blankBefore, blankAfter, remove = cmdLocal, cmdLocal + 1, cmdLocal + 2, cmdLocal + 3, cmdLocal + 4
-	n := d.doc.NumPages()
-	flags := uintptr(mfString)
-	if d.busyPages() {
-		flags |= mfGrayed
-	}
 	a.canvas.commitEditor()
+	n := d.doc.NumPages()
 	m, err := win.CreatePopupMenu()
 	if err != nil {
 		return
 	}
 	defer m.DestroyMenu()
-	if page < n {
-		appendMenu(m, flags, uintptr(fileBefore), "Insert file &before...")
-		appendMenu(m, flags, uintptr(fileAfter), "Insert file &after...")
-		appendMenu(m, mfSeparator, 0, "")
-		appendMenu(m, flags, uintptr(blankBefore), "Insert blank page b&efore")
-		appendMenu(m, flags, uintptr(blankAfter), "Insert blank page a&fter")
-		appendMenu(m, mfSeparator, 0, "")
-		last := flags
-		if n == 1 {
-			last |= mfGrayed // a document needs at least one page
+	item := func(id uint16, text string, can bool) {
+		flags := uintptr(mfString)
+		if !can || d.busyPages() {
+			flags |= mfGrayed
 		}
-		appendMenu(m, last, uintptr(remove), "&Delete page "+strings.ReplaceAll(d.label(page), "&", "&&"))
+		appendMenu(m, flags, uintptr(id), text)
+	}
+	var pages, above, below, turned []int
+	first, last := n, n // inserted pages come before the one, or after the other
+	if page < n {
+		if !d.marked.Has(page) {
+			d.marked = pagesel.Of(page) // shows what the menu is about
+			invalidate(s.thumbs.Hwnd())
+		}
+		pages = d.marked.Pages()
+		first, last = pages[0], pages[len(pages)-1]
+		above, below = pagesel.Shift(n, pages, -1), pagesel.Shift(n, pages, 1)
+		turned = pagesel.Reverse(n, pages)
+		it, what := "page", "page "+strings.ReplaceAll(d.label(page), "&", "&&")
+		if len(pages) > 1 {
+			it, what = "pages", fmt.Sprintf("%d pages", len(pages))
+		}
+		item(fileBefore, "Insert file &before...", true)
+		item(fileAfter, "Insert file &after...", true)
+		appendMenu(m, mfSeparator, 0, "")
+		item(blankBefore, "Insert blank page b&efore", true)
+		item(blankAfter, "Insert blank page a&fter", true)
+		appendMenu(m, mfSeparator, 0, "")
+		item(weave, "&Interleave with file...", true)
+		appendMenu(m, mfSeparator, 0, "")
+		item(up, "Move "+it+" &up", above != nil)
+		item(down, "Move "+it+" d&own", below != nil)
+		item(reverse, "Re&verse the selected pages", turned != nil)
+		appendMenu(m, mfSeparator, 0, "")
+		a.rotateItems(m, d, left, right, it)
+		appendMenu(m, mfSeparator, 0, "")
+		item(saveAs, "&Save "+what+" as...", !d.building)
+		item(remove, "&Delete "+what, len(pages) < n) // a document needs a page
 	} else {
-		appendMenu(m, flags, uintptr(fileBefore), "Insert &file at the end...")
-		appendMenu(m, flags, uintptr(blankBefore), "Insert &blank page at the end")
+		item(fileBefore, "Insert &file at the end...", true)
+		item(blankBefore, "Insert &blank page at the end", true)
+		item(weave, "&Interleave with file...", true)
 	}
 	a.menuItems(m, nil, cmdUndo, cmdRedo)
 	id := a.popup(m, at)
+	if len(pages) == 1 {
+		d.marked = pagesel.Selection{}
+		invalidate(s.thumbs.Hwnd())
+	}
 	switch id {
-	case fileBefore, blankBefore:
-	case fileAfter, blankAfter:
-		page++
+	case fileBefore:
+		a.insertFiles(d, first, openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes))
+	case fileAfter:
+		a.insertFiles(d, last+1, openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes))
+	case blankBefore: // as large as the page that it is next to
+		a.change(d, engine.Change{Op: engine.InsertBlank, Page: first, Size: d.doc.PageSize(min(first, n-1))})
+	case blankAfter:
+		a.change(d, engine.Change{Op: engine.InsertBlank, Page: last + 1, Size: d.doc.PageSize(last)})
+	case up:
+		a.change(d, engine.Change{Op: engine.OrderPages, Order: above})
+	case down:
+		a.change(d, engine.Change{Op: engine.OrderPages, Order: below})
+	case weave:
+		a.interleave(d)
+	case reverse:
+		a.change(d, engine.Change{Op: engine.OrderPages, Order: turned})
+	case saveAs:
+		a.savePages(d, pages)
+	case left:
+		a.rotatePages(d, pages, -1)
+	case right:
+		a.rotatePages(d, pages, 1)
 	case remove:
-		a.change(d, engine.Change{Op: engine.DeletePages, Pages: []int{page}})
-		return
+		a.change(d, engine.Change{Op: engine.DeletePages, Pages: pages})
 	default:
 		a.choose(id)
+	}
+}
+
+// rotateItems adds the items that turn the page that was clicked, or the
+// selected ones, and no other. In a PDF that is a change of the file. Of
+// other files only the view can be turned, which turns all pages; so they
+// have the items when there is one page, as with a picture.
+func (a *App) rotateItems(m win.HMENU, d *document, left, right uint16, it string) bool {
+	if d.doc.Kind() != engine.KindPDF && d.doc.NumPages() != 1 {
+		return false
+	}
+	flags := uintptr(mfString)
+	if d.busyPages() {
+		flags |= mfGrayed
+	}
+	appendMenu(m, flags, uintptr(left), "Rotate "+it+" &left")
+	appendMenu(m, flags, uintptr(right), "Rotate "+it+" &right")
+	return true
+}
+
+func (a *App) rotatePages(d *document, pages []int, turn int) {
+	if d.doc.Kind() != engine.KindPDF {
+		a.rotate(turn)
 		return
 	}
-	if id == fileBefore || id == fileAfter {
-		a.insertFiles(d, page, openFileDialog(a.wnd.Hwnd(), d.path, pdfTypes))
+	a.canvas.commitEditor()
+	a.change(d, engine.Change{Op: engine.RotatePages, Pages: pages, Turn: turn})
+}
+
+// click goes to a page, or selects more than one with Ctrl or Shift.
+func (s *sidebar) click(page int, ctrl, shift bool) {
+	a := s.a
+	d := a.doc()
+	if d == nil || d.doc == nil || d.v == nil {
 		return
 	}
-	// As large as the page that was clicked.
-	size := d.doc.PageSize(max(0, min(page-int(id-blankBefore), n-1)))
-	a.change(d, engine.Change{Op: engine.InsertBlank, Page: page, Size: size})
+	marked := pagesel.Selection{}
+	if page < d.doc.NumPages() {
+		switch {
+		case shift && a.editable() != nil:
+			marked = d.marked.Extend(page, d.v.Current(), ctrl)
+		case ctrl && a.editable() != nil:
+			marked = d.marked.Toggle(page, d.v.Current())
+		default:
+			a.goToPage(page, true)
+		}
+	}
+	d.marked = marked
+	invalidate(s.thumbs.Hwnd())
+	a.focusPages()
 }
 
 // pageAt is the page at a height in the strip; the number of pages for the

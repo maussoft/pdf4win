@@ -153,6 +153,104 @@ func TestInsertPages(t *testing.T) {
 	}
 }
 
+func TestOrderPages(t *testing.T) {
+	for _, c := range []struct {
+		order  []int
+		want   []string
+		labels []string
+	}{
+		{[]int{1, 0, 2, 3}, []string{p2, p1, p3, p4}, []string{"ii", "i", "1", "2"}},
+		{[]int{0, 2, 1, 3}, []string{p1, p3, p2, p4}, []string{"i", "1", "ii", "2"}},
+		{[]int{3, 0, 1, 2}, []string{p4, p1, p2, p3}, []string{"2", "i", "ii", "1"}},
+	} {
+		out := applied(t, testpdf.Sample(), engine.Change{Op: engine.OrderPages, Order: c.order}, set("name", "Grace"))
+		d := load(t, out)
+		order(t, d, c.want...)
+		if l := d.Labels(); !slices.Equal(l, c.labels) {
+			t.Errorf("%v: the labels are %q", c.order, l)
+		}
+		if f := field(t, d, "name"); f.Value != "Grace" || f.Page != slices.Index(c.want, p3) {
+			t.Errorf("%v: the name is %q on page %d", c.order, f.Value, f.Page)
+		}
+		if o := d.Outline(); len(o) != 2 || o[0].Page != slices.Index(c.want, p1) || o[1].Page != slices.Index(c.want, p2) {
+			t.Errorf("%v: the bookmarks are %+v", c.order, o)
+		}
+		fine(t, out, "")
+	}
+	// An annotation after the move is on the page that is there then.
+	out := applied(t, testpdf.Sample(), engine.Change{Op: engine.OrderPages, Order: []int{1, 0, 2, 3}},
+		add(1, engine.NewAnnot{Type: engine.Square, Rect: engine.Rect{X0: 80, Y0: 100, X1: 150, Y1: 150}, Color: red, Width: 2, Contents: "first"}))
+	if a := last(t, load(t, out), 1); a.Contents != "first" {
+		t.Errorf("page 2 has %q", a.Contents)
+	}
+	for _, c := range [][]int{nil, {0, 1, 2}, {0, 1, 2, 2}, {0, 1, 2, 4}, {-1, 0, 1, 2}, {0, 1, 2, 3, 3}} {
+		if _, err := engine.Apply(testpdf.Sample(), "", []engine.Change{{Op: engine.OrderPages, Order: c}}); err == nil {
+			t.Errorf("the order %v gives no error", c)
+		}
+	}
+}
+
+func TestInterleavePages(t *testing.T) {
+	for reverse, want := range map[bool][]string{
+		false: {p1, "Letter A", p2, "Letter B", p3, p4},
+		true:  {p1, "Letter B", p2, "Letter A", p3, p4},
+	} {
+		out := applied(t, testpdf.Sample(), engine.Change{Op: engine.InterleavePages, File: letters(), Reverse: reverse}, set("name", "Grace"))
+		d := load(t, out)
+		order(t, d, want...)
+		if l := d.Labels(); l[0] != "i" || l[2] != "ii" || l[4] != "1" || l[5] != "2" {
+			t.Errorf("the labels are %q", l)
+		}
+		if f := field(t, d, "name"); f.Value != "Grace" || f.Page != 4 {
+			t.Errorf("the name is %q on page %d", f.Value, f.Page)
+		}
+		fine(t, out, "")
+	}
+	// More pages in the file than in the document.
+	out := applied(t, letters(), engine.Change{Op: engine.InterleavePages, File: testpdf.Sample()})
+	order(t, load(t, out), "Letter A", p1, "Letter B", p2, p3, p4)
+	fine(t, out, "")
+	if _, err := engine.Apply(testpdf.Sample(), "", []engine.Change{{Op: engine.InterleavePages, File: []byte("no PDF")}}); err == nil {
+		t.Error("a file that is no PDF gives no error")
+	}
+}
+
+func TestRotatePages(t *testing.T) {
+	before := load(t, testpdf.Sample())
+	for _, turn := range []int{1, -1, 2, 4} {
+		out := applied(t, testpdf.Sample(), engine.Change{Op: engine.RotatePages, Pages: []int{0, 1, 0}, Turn: turn})
+		d := load(t, out)
+		for i := range d.NumPages() {
+			want := before.PageSize(i)
+			if i < 2 && turn%2 != 0 {
+				want.W, want.H = want.H, want.W
+			}
+			if got := d.PageSize(i); got != want {
+				t.Errorf("turned by %d, page %d is %v, want %v", turn, i+1, got, want)
+			}
+		}
+		if l := d.Labels(); !slices.Equal(l, before.Labels()) {
+			t.Errorf("the labels are %q", l)
+		}
+		fine(t, out, "")
+	}
+	// Right and left again is where it was; and a change after it is in the
+	// space of the page as it is then.
+	r := engine.Rect{X0: 600, Y0: 100, X1: 700, Y1: 150} // past the width of a page that stands
+	out := applied(t, testpdf.Sample(),
+		engine.Change{Op: engine.RotatePages, Pages: []int{0}, Turn: 1},
+		add(0, engine.NewAnnot{Type: engine.Square, Rect: r, Color: red, Width: 2, Contents: "aside"}))
+	a := last(t, load(t, out), 0)
+	if a.Contents != "aside" || a.Rect.X0 < 590 || a.Rect.X1 > 710 || a.Rect.Y0 < 90 || a.Rect.Y1 > 160 {
+		t.Errorf("the square is %q at %v", a.Contents, a.Rect)
+	}
+	for _, pages := range [][]int{nil, {4}, {-1}} {
+		if _, err := engine.Apply(testpdf.Sample(), "", []engine.Change{{Op: engine.RotatePages, Pages: pages, Turn: 1}}); err == nil {
+			t.Errorf("turning pages %v gives no error", pages)
+		}
+	}
+}
+
 // TestInsertForm puts the sample in itself: every field name is there twice.
 func TestInsertForm(t *testing.T) {
 	out := applied(t, testpdf.Sample(), engine.Change{Op: engine.InsertPages, Page: 1, File: testpdf.Sample()}, set("name", "Grace"))

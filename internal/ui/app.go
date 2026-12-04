@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mevdschee/pdf4win/internal/config"
+	"github.com/mevdschee/pdf4win/internal/pagesel"
 	"github.com/mevdschee/pdf4win/internal/tiles"
 	"github.com/mevdschee/pdf4win/internal/view"
 	"github.com/rodrigocfd/windigo/co"
@@ -812,6 +813,9 @@ func (a *App) escape() {
 	case d != nil && d.sel.active():
 		d.sel = selection{}
 		a.canvas.redraw()
+	case d != nil && d.marked.Len() > 0:
+		d.marked = pagesel.Selection{}
+		invalidate(a.side.thumbs.Hwnd())
 	case d != nil && d.find.needle != "":
 		a.clearFind()
 	case a.print.busy:

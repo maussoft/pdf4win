@@ -137,7 +137,7 @@ func (tb *Toolbar) build(km *keymap) {
 		{id: labelPage, kind: rbLabel}, sep(),
 		button(cmdZoomOut), button(cmdZoomIn),
 		{id: dropZoom, kind: rbText, width: 66, tip: "Zoom", dropdown: true},
-		button(cmdFitWidth), button(cmdFitPage), button(cmdRotateRight), sep(),
+		button(cmdFitWidth), button(cmdFitPage), sep(),
 		button(cmdToolHighlight), button(cmdToolNote), button(cmdToolText), button(cmdToolInk), more, sep(),
 		button(cmdUndo), button(cmdRedo),
 		{kind: rbSpring},

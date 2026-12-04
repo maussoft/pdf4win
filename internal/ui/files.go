@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/mevdschee/pdf4win/internal/pagesel"
 	"github.com/mevdschee/pdf4win/internal/testpdf"
 	"github.com/mevdschee/pdf4win/internal/view"
 	"github.com/rodrigocfd/windigo/co"
@@ -204,7 +205,7 @@ func (a *App) loaded(d *document, data []byte, modified time.Time, password stri
 	d.data, d.work, d.password = data, nil, password
 	d.fileTime, d.fileSize = modified, int64(len(data))
 	d.changes, d.redo, d.saved = nil, nil, 0
-	d.moving, d.inserting, d.goAfter = false, false, nil
+	d.moving, d.inserting, d.goAfter, d.marked = false, false, nil, pagesel.Selection{}
 	d.setDoc(doc)
 	a.reflow(d)
 	d.v = view.New(sizes(doc))
@@ -370,7 +371,7 @@ func (a *App) reload(d *document, ask bool) {
 			d.data, d.work = data, nil
 			d.fileTime, d.fileSize = modified, int64(len(data))
 			d.changes, d.redo, d.saved, d.pending = nil, nil, 0, nil
-			d.moving, d.inserting, d.goAfter = false, false, nil
+			d.moving, d.inserting, d.goAfter, d.marked = false, false, nil, pagesel.Selection{}
 			a.swapDoc(d, doc)
 			if d == a.doc() {
 				a.say("The file changed and was read again")
@@ -413,9 +414,12 @@ func (a *App) swapDoc(d *document, doc engine.Document) {
 	}
 	strip := a.side.scroll // of the pages in the side bar
 	stay := true
+	if d.moving && !d.rebuild {
+		d.marked = d.markedAfter
+	}
 	if d.goAfter != nil && !d.rebuild {
 		d.goTo(*d.goAfter)
-		d.goAfter, stay = nil, false
+		d.goAfter, stay = nil, !d.stripGoes
 	}
 	d.sel = selection{}
 	needle := d.find.needle

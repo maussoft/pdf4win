@@ -129,6 +129,12 @@ func (w *writer) change(c engine.Change) error {
 		return w.insertBlank(c.Page, c.Size)
 	case engine.InsertPages:
 		return w.insertPages(c.Page, c.File, c.Password)
+	case engine.InterleavePages:
+		return w.interleavePages(c.File, c.Password, c.Reverse)
+	case engine.RotatePages:
+		return w.rotatePages(c.Pages, c.Turn)
+	case engine.OrderPages:
+		return w.orderPages(c.Order)
 	}
 	return fmt.Errorf("a change of kind %d is not known", c.Op)
 }

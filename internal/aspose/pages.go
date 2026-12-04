@@ -11,6 +11,7 @@ import (
 	asposepdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
 
 	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/mevdschee/pdf4win/internal/pagesel"
 )
 
 // deletePages removes pages. Who removes a page before passing a file on
@@ -242,6 +243,60 @@ func (w *writer) insertPages(at int, file []byte, password string) error {
 		return err
 	}
 	return w.inserted(labels, at, n)
+}
+
+// interleavePages puts the pages of another file between the pages, for
+// paper of which the fronts and the backs were scanned one after the other.
+func (w *writer) interleavePages(file []byte, password string, reverse bool) error {
+	n := w.doc.PageCount()
+	if err := w.insertPages(n, file, password); err != nil {
+		return err
+	}
+	return w.orderPages(pagesel.Interleave(n, w.doc.PageCount()-n, reverse))
+}
+
+// rotatePages turns pages in quarters to the right. What is on them, with the
+// annotations and the fields, turns along.
+func (w *writer) rotatePages(pages []int, turn int) error {
+	var numbers []int
+	for _, i := range pages {
+		if i < 0 || i >= w.doc.PageCount() {
+			return fmt.Errorf("there is no page %d", i+1)
+		}
+		numbers = append(numbers, i+1)
+	}
+	if len(numbers) == 0 { // the library would take all
+		return errors.New("there are no pages to turn")
+	}
+	slices.Sort(numbers)
+	return w.doc.Rotate(asposepdf.RotationAngle((turn%4+4)%4*90), slices.Compact(numbers)...)
+}
+
+// orderPages puts the pages in another order. Their labels move along, as
+// those are what is printed on them.
+func (w *writer) orderPages(pages []int) error {
+	count := w.doc.PageCount()
+	sorted := slices.Sorted(slices.Values(pages))
+	if len(sorted) != count || sorted[0] != 0 || sorted[count-1] != count-1 || len(slices.Compact(sorted)) != count {
+		return errors.New("the order does not have every page once")
+	}
+	labels := w.labels()
+	order := make([]int, count)
+	moved := make([]string, count)
+	for i, page := range pages {
+		order[i] = page + 1
+		if labels != nil {
+			moved[i] = labels[page]
+		}
+	}
+	if err := w.doc.Reorder(order); err != nil {
+		return err
+	}
+	w.form = nil
+	if labels == nil {
+		return nil
+	}
+	return w.setLabels(moved)
 }
 
 // inserted puts things right after n pages came before page at.

@@ -25,9 +25,14 @@ colours of Windows.
 - Fullscreen (F11) and presentation (F5).
 - A side bar with the pages as thumbnails, the bookmarks, the comments and
   the layers of the document. Layers can be shown and hidden.
-- Adding and removing pages: right click a page in the side bar to put in the
-  pages of another PDF file or a blank page, or to delete it. A PDF file
-  dropped between the pages is put in there. Undo takes it back.
+- Adding, moving, rotating and removing pages: right click a page in the side bar to put
+  in the pages of another PDF file or a blank page, or to move, rotate or
+  delete the page, or save it as a file of its own. Ctrl+click and Shift+click
+  select more pages, to do that with all of them or to reverse their order. A
+  PDF file dropped between the pages is put in there. Interleave with file
+  puts scanned backs between the fronts. Undo takes it back. Rotating a page this way, or with a right click on the page
+  itself, is saved in the file. Rotate the view, in the View menu, turns all
+  pages and leaves the file as it is.
 - Links inside the document and to the web, back and forward, go to a page
   by its number or by its label ("iv", "A-1"), favourite pages.
 - Select text with the mouse, copy it, select all. Double click selects a
@@ -127,7 +132,7 @@ follow from what the one that writes can do:
 | Ctrl+Plus, Ctrl+Minus                | Zoom in, zoom out                    |
 | Ctrl+0, Ctrl+1, Ctrl+2, Ctrl+M       | Fit page, actual size, fit width, custom zoom |
 | Ctrl+6, Ctrl+7, Ctrl+8               | Single page, facing, book view       |
-| Ctrl+Shift+Plus, Ctrl+Shift+Minus    | Rotate right, rotate left            |
+| Ctrl+Shift+Plus, Ctrl+Shift+Minus    | Rotate the view right, left          |
 | F5, F11                              | Presentation, fullscreen             |
 | F8, F12                              | Toolbar, side bar                    |
 | Ctrl+I                               | Invert colours                       |
