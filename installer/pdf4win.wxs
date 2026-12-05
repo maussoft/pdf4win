@@ -8,7 +8,7 @@
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="pdf4win" Language="1033" Version="$(var.Version)"
-           Manufacturer="Maurits van der Schee" UpgradeCode="7B656E99-5EDD-401F-9C2A-1C4A62DDB42F">
+           Manufacturer="Maussoft B.V." UpgradeCode="7B656E99-5EDD-401F-9C2A-1C4A62DDB42F">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
              Description="pdf4win $(var.Version)" Comments="A PDF reader for Windows"/>
     <Media Id="1" Cabinet="pdf4win.cab" EmbedCab="yes"/>
