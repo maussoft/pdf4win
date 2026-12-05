@@ -17,7 +17,7 @@
 
     <Icon Id="pdf4win.ico" SourceFile="$(var.IconPath)"/>
     <Property Id="ARPPRODUCTICON" Value="pdf4win.ico"/>
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mevdschee/pdf4win"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/maussoft/pdf4win"/>
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">

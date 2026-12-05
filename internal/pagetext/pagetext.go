@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // Char is one character of the row. A line break, which is not on the page,

@@ -18,7 +18,7 @@ import (
 	"golang.org/x/image/bmp"
 	"golang.org/x/image/tiff"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 var (

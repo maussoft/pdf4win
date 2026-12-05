@@ -180,7 +180,7 @@ command palette shows: `"shortcuts": {"zoom.in": "Ctrl+I"}`.
 ## Install
 
 Download `pdf4win-<version>-amd64.msi` from the
-[releases](https://github.com/mevdschee/pdf4win/releases) and run it. It
+[releases](https://github.com/maussoft/pdf4win/releases) and run it. It
 installs `pdf4win.exe` in `%LOCALAPPDATA%\Programs\pdf4win` and adds a
 "pdf4win" shortcut to the Start menu. It installs for the current user only,
 so it does not need admin rights. Newer versions replace older ones.

@@ -10,7 +10,7 @@ package tiles
 import (
 	"sync"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // Size is the width and height of a tile in pixels.

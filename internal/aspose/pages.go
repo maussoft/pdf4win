@@ -10,8 +10,8 @@ import (
 
 	asposepdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/pagesel"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/pagesel"
 )
 
 // deletePages removes pages. Who removes a page before passing a file on

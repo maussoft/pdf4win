@@ -15,9 +15,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/pagesel"
-	"github.com/mevdschee/pdf4win/internal/pictures"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/pagesel"
+	"github.com/maussoft/pdf4win/internal/pictures"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"

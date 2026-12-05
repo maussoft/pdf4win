@@ -15,11 +15,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mevdschee/pdf4win/internal/config"
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/pagesel"
-	"github.com/mevdschee/pdf4win/internal/pagetext"
-	"github.com/mevdschee/pdf4win/internal/view"
+	"github.com/maussoft/pdf4win/internal/config"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/pagesel"
+	"github.com/maussoft/pdf4win/internal/pagetext"
+	"github.com/maussoft/pdf4win/internal/view"
 )
 
 // place is a point in a document to go back to.

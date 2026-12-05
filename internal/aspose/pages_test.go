@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 // says returns the text of every page.

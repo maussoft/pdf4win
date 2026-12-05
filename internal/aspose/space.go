@@ -3,7 +3,7 @@ package aspose
 import (
 	asposepdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // space is how a place on a page as it is shown is found in the file. The

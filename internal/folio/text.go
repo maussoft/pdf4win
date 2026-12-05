@@ -6,7 +6,7 @@ import (
 	"github.com/gen2brain/folio/html"
 	"github.com/gen2brain/folio/pdf"
 	"github.com/gen2brain/folio/raster"
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 func rect(r raster.Rect) engine.Rect {

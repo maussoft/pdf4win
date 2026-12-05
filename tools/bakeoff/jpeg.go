@@ -19,7 +19,7 @@ import (
 	forkjpeg "github.com/go-images/jpeg"
 	"github.com/go-images/jpeg2000"
 	jxl "github.com/kpfaulkner/jxl-go"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 // The JPEG part of the bake-off, behind the flag -jpeg. The plan has a table

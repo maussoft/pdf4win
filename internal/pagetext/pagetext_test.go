@@ -3,7 +3,7 @@ package pagetext
 import (
 	"testing"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // page makes a page of lines of text: every character 10 wide and 12 high,

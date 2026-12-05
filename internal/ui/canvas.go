@@ -11,9 +11,9 @@ import (
 	"math"
 	"unsafe"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/tiles"
-	"github.com/mevdschee/pdf4win/internal/view"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/tiles"
+	"github.com/maussoft/pdf4win/internal/view"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"

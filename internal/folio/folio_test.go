@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 func sample(t *testing.T) engine.Document {
@@ -195,7 +195,7 @@ func TestLinksOutlineLabels(t *testing.T) {
 	if l := links[0]; !near(l.At.Y, 842-720) {
 		t.Errorf("the link to the form leads to %+v", l.At)
 	}
-	if l := links[1]; l.Page != -1 || l.URI != "https://github.com/mevdschee/pdf4win" {
+	if l := links[1]; l.Page != -1 || l.URI != "https://github.com/maussoft/pdf4win" {
 		t.Errorf("the link to the web: %+v", l)
 	}
 	out := d.Outline()

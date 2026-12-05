@@ -167,7 +167,7 @@ func Sample() []byte {
 			Annots: []string{
 				"<< /Type /Annot /Subtype /Link /Rect [72 556 210 572] /Border [0 0 0] /Dest (form) >>",
 				"<< /Type /Annot /Subtype /Link /Rect [72 539 200 555] /Border [0 0 0]" +
-					" /A << /S /URI /URI (https://github.com/mevdschee/pdf4win) >> >>",
+					" /A << /S /URI /URI (https://github.com/maussoft/pdf4win) >> >>",
 				"<< /Type /Annot /Subtype /Highlight /Rect [72 686 380 702] /C [1 0.9 0]" +
 					" /QuadPoints [72 702 380 702 72 686 380 686] /Contents (A highlight) /T (Maurits)" +
 					" /M (D:20261203130000Z) /P %PAGE% >>",

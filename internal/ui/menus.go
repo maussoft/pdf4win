@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mevdschee/pdf4win/internal/config"
+	"github.com/maussoft/pdf4win/internal/config"
 	"github.com/rodrigocfd/windigo/win"
 )
 

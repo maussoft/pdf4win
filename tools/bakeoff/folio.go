@@ -3,8 +3,8 @@ package main
 import (
 	"image"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	_ "github.com/mevdschee/pdf4win/internal/folio" // registers folio with the engine
+	"github.com/maussoft/pdf4win/internal/engine"
+	_ "github.com/maussoft/pdf4win/internal/folio" // registers folio with the engine
 )
 
 // folioDoc reads with folio, through the adapter and the interface that

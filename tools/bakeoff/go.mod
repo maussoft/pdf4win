@@ -1,4 +1,4 @@
-module github.com/mevdschee/pdf4win/tools/bakeoff
+module github.com/maussoft/pdf4win/tools/bakeoff
 
 go 1.27.3
 
@@ -10,7 +10,7 @@ require (
 	github.com/go-pdfkit/reader v0.19.1
 	github.com/go-pdfkit/render v0.71.0
 	github.com/kpfaulkner/jxl-go v0.0.0-20260623205201-d6826b04db87
-	github.com/mevdschee/pdf4win v0.0.0
+	github.com/maussoft/pdf4win v0.0.0
 )
 
 require (
@@ -31,4 +31,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 )
 
-replace github.com/mevdschee/pdf4win => ../..
+replace github.com/maussoft/pdf4win => ../..

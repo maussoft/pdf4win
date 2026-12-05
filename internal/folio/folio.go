@@ -20,7 +20,7 @@ import (
 	"github.com/gen2brain/folio/pdf"
 	"github.com/gen2brain/folio/raster"
 	"github.com/gen2brain/folio/syntax"
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 func init() { engine.Register(open) }

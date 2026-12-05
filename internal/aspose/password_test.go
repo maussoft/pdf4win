@@ -7,8 +7,8 @@ import (
 
 	asposepdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 // locked returns the sample with a password on it. The files of testpdf are

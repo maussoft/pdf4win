@@ -13,7 +13,7 @@ import (
 	asposepdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
 	xdraw "golang.org/x/image/draw"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 func init() {

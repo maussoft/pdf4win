@@ -13,7 +13,7 @@ import (
 
 	"github.com/gen2brain/folio/raster"
 	"github.com/gen2brain/folio/syntax"
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // userRect turns a rectangle in the space of a PDF page, with y going up,

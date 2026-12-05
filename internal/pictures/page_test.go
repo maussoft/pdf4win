@@ -11,10 +11,10 @@ import (
 	"slices"
 	"testing"
 
-	_ "github.com/mevdschee/pdf4win/internal/aspose"
-	"github.com/mevdschee/pdf4win/internal/engine"
-	_ "github.com/mevdschee/pdf4win/internal/folio"
-	"github.com/mevdschee/pdf4win/internal/pictures"
+	_ "github.com/maussoft/pdf4win/internal/aspose"
+	"github.com/maussoft/pdf4win/internal/engine"
+	_ "github.com/maussoft/pdf4win/internal/folio"
+	"github.com/maussoft/pdf4win/internal/pictures"
 )
 
 // corners is a picture with red top left, green top right, blue bottom left

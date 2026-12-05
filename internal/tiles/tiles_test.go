@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // fakeDoc fills a tile with the number of its page.

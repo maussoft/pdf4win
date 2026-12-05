@@ -12,7 +12,7 @@ package view
 import (
 	"math"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 // Layout is how pages are put next to each other.

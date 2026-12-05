@@ -1,4 +1,4 @@
-module github.com/mevdschee/pdf4win
+module github.com/maussoft/pdf4win
 
 go 1.27.3
 

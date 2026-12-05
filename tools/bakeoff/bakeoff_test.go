@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 // The tests start this test program again as a worker, with readers that

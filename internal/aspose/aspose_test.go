@@ -15,9 +15,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	_ "github.com/mevdschee/pdf4win/internal/folio"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/engine"
+	_ "github.com/maussoft/pdf4win/internal/folio"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 // The tests go the way of the program: the changes are made through

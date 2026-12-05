@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	_ "github.com/mevdschee/pdf4win/internal/aspose"   // writes PDF files
-	_ "github.com/mevdschee/pdf4win/internal/folio"    // reads documents
-	_ "github.com/mevdschee/pdf4win/internal/pictures" // reads pictures and comic books
-	"github.com/mevdschee/pdf4win/internal/ui"
+	_ "github.com/maussoft/pdf4win/internal/aspose"   // writes PDF files
+	_ "github.com/maussoft/pdf4win/internal/folio"    // reads documents
+	_ "github.com/maussoft/pdf4win/internal/pictures" // reads pictures and comic books
+	"github.com/maussoft/pdf4win/internal/ui"
 	"github.com/rodrigocfd/windigo/co"
 	wui "github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"

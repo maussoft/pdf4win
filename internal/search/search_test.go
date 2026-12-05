@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	_ "github.com/mevdschee/pdf4win/internal/folio"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	_ "github.com/maussoft/pdf4win/internal/folio"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 func folder(t *testing.T) string {

@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	_ "github.com/mevdschee/pdf4win/internal/aspose"
-	"github.com/mevdschee/pdf4win/internal/engine"
-	_ "github.com/mevdschee/pdf4win/internal/folio"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	_ "github.com/maussoft/pdf4win/internal/aspose"
+	"github.com/maussoft/pdf4win/internal/engine"
+	_ "github.com/maussoft/pdf4win/internal/folio"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 func never() bool { return false }

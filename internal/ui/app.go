@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mevdschee/pdf4win/internal/config"
-	"github.com/mevdschee/pdf4win/internal/pagesel"
-	"github.com/mevdschee/pdf4win/internal/tiles"
-	"github.com/mevdschee/pdf4win/internal/view"
+	"github.com/maussoft/pdf4win/internal/config"
+	"github.com/maussoft/pdf4win/internal/pagesel"
+	"github.com/maussoft/pdf4win/internal/tiles"
+	"github.com/maussoft/pdf4win/internal/view"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"
@@ -25,8 +25,8 @@ import (
 
 const (
 	appName = "pdf4win"
-	repoURL = "https://github.com/mevdschee/pdf4win"
-	author  = "Maurits van der Schee"
+	repoURL = "https://github.com/maussoft/pdf4win"
+	author  = "Maussoft B.V."
 	iconId  = 1 // RT_GROUP_ICON "#1" in winres/winres.json
 )
 

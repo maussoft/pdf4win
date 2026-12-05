@@ -21,8 +21,8 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/synctex"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/synctex"
 	"golang.org/x/sys/windows"
 )
 

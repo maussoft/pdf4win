@@ -17,7 +17,7 @@ import (
 
 	asposepdf "github.com/aspose-pdf-foss/aspose-pdf-foss-for-go"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/engine"
 )
 
 func init() {

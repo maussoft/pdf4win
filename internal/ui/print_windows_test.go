@@ -6,10 +6,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	_ "github.com/mevdschee/pdf4win/internal/folio"
-	"github.com/mevdschee/pdf4win/internal/impose"
-	"github.com/mevdschee/pdf4win/internal/testpdf"
+	"github.com/maussoft/pdf4win/internal/engine"
+	_ "github.com/maussoft/pdf4win/internal/folio"
+	"github.com/maussoft/pdf4win/internal/impose"
+	"github.com/maussoft/pdf4win/internal/testpdf"
 )
 
 // paper is a sheet in memory that stands in for a printer: a bitmap of w

@@ -12,8 +12,8 @@ import (
 	"sort"
 	"sync/atomic"
 
-	"github.com/mevdschee/pdf4win/internal/engine"
-	"github.com/mevdschee/pdf4win/internal/pagetext"
+	"github.com/maussoft/pdf4win/internal/engine"
+	"github.com/maussoft/pdf4win/internal/pagetext"
 )
 
 // hit is one place where the text was found.
