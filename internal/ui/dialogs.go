@@ -3,10 +3,8 @@
 package ui
 
 import (
-	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -415,48 +413,22 @@ func installed() bool {
 	return strings.EqualFold(filepath.Clean(filepath.Dir(exe)), filepath.Clean(dir))
 }
 
+// checkForUpdates runs from the Help menu; see updatecheck.go.
 func (a *App) checkForUpdates() {
-	h := a.wnd.Hwnd()
-	if !update.IsRelease(a.version) {
-		h.MessageBox("This is a development build ("+a.version+"). Updates are only for installed releases.", appName, co.MB_ICONINFORMATION)
-		return
-	}
-	restore := waitCursor()
-	r, ok, err := update.Latest(context.Background(), a.version)
-	restore()
-	switch {
-	case err != nil:
-		h.MessageBox("Could not check for updates.\n\n"+err.Error(), appName, co.MB_ICONEXCLAMATION)
-		return
-	case !ok || !update.Newer(r.Version, a.version):
-		h.MessageBox(appName+" is up to date. You have the latest version ("+a.version+").", appName, co.MB_ICONINFORMATION)
-		return
-	case !installed():
-		ret, _ := h.MessageBox(fmt.Sprintf("%s %s is available (you have %s).\n\nThis copy is not installed, so it cannot update itself. Open the download page?",
-			appName, r.Version, a.version), appName, co.MB_YESNO|co.MB_ICONINFORMATION)
-		if ret == co.ID_YES {
-			shellOpen(h, repoURL+"/releases/latest")
-		}
-		return
-	}
-	ret, _ := h.MessageBox(fmt.Sprintf("%s %s is available (you have %s).\n\nDownload and install it now? %s closes during the installation.",
-		appName, r.Version, a.version, appName), appName, co.MB_YESNO|co.MB_ICONINFORMATION)
-	if ret != co.ID_YES || !a.confirmCloseAll() {
-		return
-	}
-	restore = waitCursor()
-	path, err := update.Download(context.Background(), r, os.TempDir(), nil)
-	restore()
-	if err == nil {
-		log := filepath.Join(os.TempDir(), "pdf4win-update.log")
-		err = exec.Command("msiexec", "/i", path, "/l*v", log).Start()
-	}
-	if err != nil {
-		h.MessageBox("Could not install the update.\n\n"+err.Error(), appName, co.MB_ICONEXCLAMATION)
-		return
-	}
-	for _, d := range a.docs {
-		d.saved = len(d.changes) // asked above
-	}
-	h.PostMessage(co.WM_CLOSE, 0, 0)
+	checkUpdates(updateHooks{
+		version: a.version,
+		owner:   func() ui.Parent { return a.wnd },
+		modal:   func(o *ui.VarOptsModal) *ui.Modal { return newModal(a.wnd, o) },
+		msgBox: func(text string, flags co.MB) co.ID {
+			id, _ := a.wnd.Hwnd().MessageBox(text, appName, flags)
+			return id
+		},
+		confirm: a.confirmCloseAll,
+		quit: func() {
+			for _, d := range a.docs {
+				d.saved = len(d.changes) // asked above
+			}
+			a.wnd.Hwnd().PostMessage(co.WM_CLOSE, 0, 0)
+		},
+	})
 }
