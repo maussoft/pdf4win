@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/maussoft/pdf4win/internal/diag"
 	"github.com/maussoft/pdf4win/internal/engine"
 	"github.com/maussoft/pdf4win/internal/pagesel"
 	"github.com/maussoft/pdf4win/internal/testpdf"
@@ -156,12 +157,14 @@ func (a *App) openDemo() {
 // read reads the file of a tab in a goroutine.
 func (a *App) read(d *document, password string) {
 	path := d.path
+	logged := diag.File("open", path)
 	go func() {
 		data, modified, err := readFile(path)
 		var doc engine.Document
 		if err == nil {
 			doc, err = engine.Load(data, path, password)
 		}
+		logged(err)
 		a.post(func() { a.loaded(d, data, modified, password, doc, err) })
 	}()
 }
@@ -495,7 +498,10 @@ func (a *App) save(as bool) bool {
 		}
 		path = p
 	}
-	if err := writeFileAtomic(path, d.bytes()); err != nil {
+	logged := diag.File("save", path)
+	err := writeFileAtomic(path, d.bytes())
+	logged(err)
+	if err != nil {
 		a.wnd.Hwnd().MessageBox("Could not save "+filepath.Base(path)+".\n\n"+err.Error(), appName, co.MB_ICONEXCLAMATION)
 		return false
 	}

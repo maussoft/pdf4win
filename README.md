@@ -229,6 +229,10 @@ you start yourself. A link to the web is opened in your browser when you
 click it, after the status bar has shown where it goes. JavaScript in a PDF
 is never run.
 
+pdf4win keeps no log. When you record a problem in bugs4win, pdf4win sends to
+it what you do and what it does, with pictures of its windows, until you stop the
+recording. What you type in password boxes is left out.
+
 ## Libraries
 
 pdf4win is MIT licensed and only uses libraries under the MIT, BSD and

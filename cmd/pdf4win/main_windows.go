@@ -11,10 +11,12 @@ import (
 	"strconv"
 	"strings"
 
-	_ "github.com/maussoft/pdf4win/internal/aspose"   // writes PDF files
+	_ "github.com/maussoft/pdf4win/internal/aspose" // writes PDF files
+	"github.com/maussoft/pdf4win/internal/diag"
 	_ "github.com/maussoft/pdf4win/internal/folio"    // reads documents
 	_ "github.com/maussoft/pdf4win/internal/pictures" // reads pictures and comic books
 	"github.com/maussoft/pdf4win/internal/ui"
+	"github.com/maussoft/pdf4win/internal/update"
 	"github.com/rodrigocfd/windigo/co"
 	wui "github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"
@@ -25,9 +27,11 @@ var version = "dev"
 
 func main() {
 	runtime.LockOSThread() // the Win32 GUI is single-threaded
+	diag.Start("pdf4win", version, update.Verify)
 
 	defer func() {
 		if r := recover(); r != nil {
+			diag.Crash(r, debug.Stack())
 			wui.MsgError(nil, "pdf4win", "pdf4win crashed", fmt.Sprintf("%v\n\n%s", r, debug.Stack()))
 			os.Exit(2)
 		}
@@ -37,7 +41,7 @@ func main() {
 	win.CoInitializeEx(co.COINIT_APARTMENTTHREADED | co.COINIT_DISABLE_OLE1DDE)
 	defer win.CoUninitialize()
 
-	os.Exit(ui.Run(version, parseArgs(os.Args[1:])))
+	diag.Exit(ui.Run(version, parseArgs(os.Args[1:])))
 }
 
 // parseArgs reads the command line. The options are those of SumatraPDF,
