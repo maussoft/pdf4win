@@ -376,6 +376,8 @@ token from the SimplySign mobile app. SimplySign Desktop is not needed.
 - `tools/licenses`: the license check. `tools/bakeoff`: the comparison of the
   libraries, a module of its own so that the losers stay out of `go.mod`.
   `tools/genicon`, `tools/mkico`: the icon.
+- `screenshot.sh`: makes the picture in this readme, with `--demo` in Wine and
+  the title bar of Windows 11 drawn around it.
 
 ## License
 
